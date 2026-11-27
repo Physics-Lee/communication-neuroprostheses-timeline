@@ -2,8 +2,7 @@
   "metadata": {
     "participant_aliases": {
       "B1r": "B1"
-    },
-    "home_use_summary": "1 used a system at home (T15)"
+    }
   },
   "participants": [
     {
@@ -55,10 +54,7 @@
       "etiology": "ALS",
       "electrode_display": "Utah",
       "ch_impl": 256,
-      "ch_dec": [
-        256,
-        256
-      ],
+      "ch_dec": 256,
       "side": "L",
       "modality": [
         "speech"
@@ -110,10 +106,15 @@
       ],
       "interval": "3 y",
       "implanted": "2024-02",
-      "home_use": {
-        "status": "promising",
-        "ref": "jude2026a"
-      }
+      "home_use": [
+        {
+          "status": "not_yet"
+        },
+        {
+          "status": "promising",
+          "ref": "jude2026a"
+        }
+      ]
     },
     {
       "pid": "T18",
@@ -236,10 +237,7 @@
       "etiology": "ALS",
       "electrode_display": "ECoG",
       "ch_impl": 253,
-      "ch_dec": [
-        253,
-        253
-      ],
+      "ch_dec": 253,
       "side": "L",
       "modality": [
         "speech"
@@ -433,10 +431,7 @@
       "etiology": "ALS",
       "electrode_display": "StairMed",
       "ch_impl": 512,
-      "ch_dec": [
-        256,
-        256
-      ],
+      "ch_dec": "256×2",
       "side": "n/r",
       "modality": [
         "speech"

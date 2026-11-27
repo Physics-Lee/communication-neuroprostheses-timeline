@@ -23,7 +23,7 @@
 #                       implant; one table line each), or "n/r"
 #   ch_dec            : channels fed into the communication decoder; int,
 #                       list (one entry per study use; one table line each),
-#                       or "n/r"
+#                       a display string (e.g. "256×2"), or "n/r"
 #   side              : L | bi | "n/r"
 #   modality          : list of lanes this participant used, in study order;
 #                       one table line each; cross-validated against the
@@ -31,9 +31,20 @@
 #   interval          : symptom onset or diagnosis to implantation
 #                       (display string)
 #   implanted         : implantation date "YYYY-MM" or upper bound "<YYYY-MM"
-#   home_use          : status: n_a | not_yet | promising | hours
-#                       plus ref: studies.yaml study id behind the badge /
-#                       home-use citation (validated to exist)
+#   home_use          : one spanning line -> status: n_a | not_yet | promising
+#                       | hours (+ ref: studies.yaml study id, validated);
+#                       or one line per modality line -> list of such mappings
+#                       (length must equal modality; e.g. T17: speech Not yet,
+#                       typing Promising)
+#
+#                       Promising criteria (English) = online, vocab > 71.4k,
+#                       WER < 12.8%, vocal paralysis
+#                       Promising criteria (Chinese) = online, vocab > 3.5k,
+#                       CER < 12.8%, vocal paralysis
+#                       (Chinese decoding is judged on characters: word-form
+#                       counts do not transfer across scripts, and CER <= WER
+#                       on the same corpus, so the character-error and a
+#                       smaller-vocabulary thresholds carry the intent)
 #
 # Optional row-level notes are kept as YAML comments; the Table 1 footnote
 # and all counts are derived, never stored.
@@ -45,7 +56,6 @@ metadata:
   # 2026-11-27. render_timeline.py keeps accepting them from either file.
   participant_aliases:
     B1r: B1  # Bravo-1r is Bravo-1's higher-density re-implant (same individual)
-  home_use_summary: "1 used a system at home (T15)"
 
 participants:
   # ---- BrainGate2 intracortical consortium ----
@@ -81,7 +91,9 @@ participants:
     etiology: ALS
     electrode_display: Utah
     ch_impl: 256
-    ch_dec: [256, 256]        # Card et al. 2024 + Card et al. 2026 home-use
+    ch_dec: 256               # speech decoding (Card et al., 2024/2026); the
+                              # cursor-control use gets no line (the modality
+                              # column tracks speech/typing/handwriting only)
     side: L
     modality: [speech]
     interval: "5 y"
@@ -112,7 +124,9 @@ participants:
     modality: [speech, typing]
     interval: "3 y"
     implanted: "2024-02"
-    home_use: {status: promising, ref: jude2026a}
+    home_use:                 # one line per modality line
+      - {status: not_yet}     # speech (Fogg et al., 2026: WER 23.1% > 12.8%)
+      - {status: promising, ref: jude2026a}   # typing (Jude et al., 2026a)
   - pid: T18
     speech: natural
     institute: BrainGate2
@@ -185,7 +199,8 @@ participants:
     etiology: ALS
     electrode_display: ECoG
     ch_impl: 253
-    ch_dec: [253, 253]        # Metzger et al., 2023-type stack + Brosler 2026
+    ch_dec: 253               # speech decoding; the gesture use (Brosler et al.,
+                              # 2026) gets no line (three modalities only)
     side: L
     modality: [speech]
     interval: "4 y"
@@ -323,9 +338,14 @@ participants:
     etiology: ALS
     electrode_display: StairMed
     ch_impl: 512              # two brain targets x 256 ultra-flexible channels
-    ch_dec: [256, 256]        # dual-stream: phoneme/articulation + tone
+    ch_dec: "256×2"           # dual-stream: phoneme/articulation + tone
     side: "n/r"
     modality: [speech]
     interval: "~2 y"          # symptoms from 2024; implant 2026-09
     implanted: "2026-09"
     home_use: {status: promising, ref: fudan2026}
+                               # Promising per the Chinese criteria (online,
+                               # vocab > 3.5k, CER < 12.8%, vocal paralysis):
+                               # open-vocab Mandarin, CER <10% silent / <5%
+                               # voiced; the English WER threshold is not
+                               # applicable to character decoding

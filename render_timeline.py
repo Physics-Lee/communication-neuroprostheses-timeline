@@ -207,7 +207,9 @@ def load_participants(
     4. ``modality`` covers exactly the distinct lanes where the pid appears
        in studies.yaml (multiplicity and order are display choices tied to
        the implant lines; B1 carries ``[speech, speech]`` for two implants).
-    5. ``home_use.status`` is one of ``n_a``/``not_yet``/``promising``/
+    5. ``home_use`` is either a single mapping (one spanning cell line) or a
+       list of mappings, one per modality line (length must equal ``modality``);
+       each entry's ``status`` is one of ``n_a``/``not_yet``/``promising``/
        ``hours`` and ``ref`` names an existing studies.yaml study id.
     """
     doc = _load_yaml_or_json(participants_path)
@@ -270,13 +272,21 @@ def load_participants(
             )
 
         home = row["home_use"]
-        if not isinstance(home, dict) or "status" not in home:
-            raise ValueError(f"participants.yaml {pid}: 'home_use' must map with 'status'")
-        if home["status"] not in ("n_a", "not_yet", "promising", "hours"):
-            raise ValueError(f"participants.yaml {pid}: invalid home_use.status {home['status']!r}")
-        ref = home.get("ref")
-        if ref is not None and ref not in known_study_ids:
-            raise ValueError(f"participants.yaml {pid}: home_use.ref {ref!r} is not a studies.yaml id")
+        homes = home if isinstance(home, list) else [home]
+        for h in homes:
+            if not isinstance(h, dict) or "status" not in h:
+                raise ValueError(f"participants.yaml {pid}: each home_use entry needs 'status'")
+            if h["status"] not in ("n_a", "not_yet", "promising", "hours"):
+                raise ValueError(f"participants.yaml {pid}: invalid home_use.status {h['status']!r}")
+            ref = h.get("ref")
+            if ref is not None and ref not in known_study_ids:
+                raise ValueError(f"participants.yaml {pid}: home_use.ref {ref!r} is not a studies.yaml id")
+        if isinstance(home, list) and len(home) != len(modality):
+            raise ValueError(
+                f"participants.yaml {pid}: home_use list ({len(home)} lines) must "
+                f"match the modality lines ({len(modality)}); use the single-map "
+                f"form for one spanning line"
+            )
 
         out.append({
             "pid": pid,
@@ -292,8 +302,8 @@ def load_participants(
             "modality": list(modality),
             "interval": row["interval"],
             "implanted": row["implanted"],
-            "home_use": {"status": home["status"], "ref": ref,
-                          "text": str(home.get("text", ""))},
+            "home_use": [{"status": h["status"], "ref": h.get("ref"),
+                          "text": str(h.get("text", ""))} for h in homes],
         })
 
     missing_rows = sorted(set(pid_suffix) - seen)
@@ -325,7 +335,7 @@ def load_studies(
         consumed by the two-pass layout solver.
     counts_summary : dict of str to Any
         Cohort summary and structured study records containing ``lane_totals``,
-        ``total_unique``, ``home_summary``, ``study_records``, and ``metadata``.
+        ``total_unique``, ``study_records``, and ``metadata``.
 
     Raises
     ------
@@ -342,9 +352,9 @@ def load_studies(
             doc = json.load(f)
 
     meta = doc.get("metadata", {})
-    # participant_aliases / home_use_summary are participant-domain facts.
-    # Since 2026-11-27 they live in participants.yaml; studies.yaml metadata
-    # keeps working during (and after) the migration.
+    # participant_aliases is a participant-domain fact. Since 2026-11-27 it
+    # lives in participants.yaml; studies.yaml metadata keeps working during
+    # (and after) the migration.
     participants_meta = {}
     participants_yaml_path = os.path.join(os.path.dirname(os.path.abspath(yaml_path)),
                                           "participants.yaml")
@@ -356,9 +366,6 @@ def load_studies(
     aliases = {**meta.get("participant_aliases", {}), **participants_meta.get("participant_aliases", {})}
     if not aliases:
         aliases = {"B1r": "B1"}
-    home_summary = (participants_meta.get("home_use_summary")
-                    or meta.get("home_use_summary")
-                    or "1 used a system at home (T15)")
 
     items = []
     study_records = []
@@ -475,7 +482,6 @@ def load_studies(
             for lane in (LANE_SPEECH, LANE_TYPE, LANE_HAND)
         },
         "total_unique": len(all_participants),
-        "home_summary": home_summary,
         "aliases": aliases,
         "study_records": study_records,
         "metadata": meta,
@@ -966,12 +972,7 @@ def render_timeline(
                      title_fontsize=LEG_TITLE_FS, frameon=True, framealpha=0.95,
                      edgecolor="#cccccc", borderpad=0.7, labelspacing=0.45)
 
-    ax.text(x1, -4.21,
-            f"{counts_summary['total_unique']} unique participants in total; "
-            f"{counts_summary['home_summary']}",
-            ha="right", va="center", fontsize=NOTE_FS, style="italic",
-            color="#3C5488", zorder=5)
-    # Starred-study criterion key, bottom-left mirror of the cohort note
+    # Starred-study criterion key, bottom-left footer note
     ax.text(x0, -4.21, STAR_NOTE,
             ha="left", va="center", fontsize=NOTE_FS, color="#1a1a1a",
             zorder=5)
@@ -2080,15 +2081,13 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
         g.append('</g>')
         s.extend(g)
 
-    # Starred-study criterion key (bottom-left mirror of the cohort note,
-    # same position as the static figure's footer text)
+    # Starred-study criterion key (bottom-left footer note, same position as
+    # the static figure's footer text)
     _star_note_svg = (STAR_NOTE.replace("&", "&amp;")
                       .replace("<", "&lt;").replace(">", "&gt;"))
     s.append(f'<text x="{X(geom["x0"]):.1f}" y="{Y(-4.21):.1f}" font-size="{NOTE_FS * PT:.1f}" '
              f'fill="#1a1a1a" text-anchor="start" dominant-baseline="central">{_star_note_svg}</text>')
-    # Footer note + per-lane totals (JS keeps them in sync with the filter)
-    s.append(f'<text id="total-note" x="{X(geom["x1"]):.1f}" y="{Y(-4.21):.1f}" font-size="{NOTE_FS * PT:.1f}" '
-             f'font-style="italic" fill="#3C5488" text-anchor="end" dominant-baseline="central"></text>')
+    # Per-lane totals (JS keeps them in sync with the filter)
     for lane, ty in geom["tracks"].items():
         s.append(f'<text id="lt-{lane}" x="{X(geom["x1"] - 0.03):.1f}" y="{Y(ty - 0.18):.1f}" '
                  f'font-size="{LANE_TOTAL_FS * PT:.1f}" font-weight="bold" fill="#3C5488" text-anchor="end"></text>')
@@ -2862,9 +2861,6 @@ function updateTotals(visNodes){
   const tlCountEl = document.getElementById('tl-count');
   if (tlCountEl) tlCountEl.textContent = nPubs + ' of ' + PUB_TOTAL + ' studies';
   document.getElementById('vis-people').textContent = all.size + ' / ' + META.total_unique;
-  document.getElementById('total-note').textContent = visNodes.length
-    ? all.size + ' unique participants in total; ' + META.home_summary
-    : 'no studies shown';
   for (const lane of LANES)
     document.getElementById('lt-' + lane).textContent =
       'n = ' + perLane[lane].size + ' unique participants';
@@ -3257,6 +3253,29 @@ def _cohort_cell(value: Any) -> str:
     return "<br>".join(strs)
 
 
+def _cohort_home_entry_html(home: dict[str, Any],
+                            rec_by_id: dict[str, dict[str, Any]]) -> str:
+    """One Home-use cell line: n/a / Not yet / Promising / hours citation."""
+    status = home["status"]
+    if status == "n_a":
+        return "n/a"
+    if status == "not_yet":
+        return ('<span class="nyet-badge" title="Performance has not reached the '
+                'Promising criteria; home use not yet feasible">Not yet</span>')
+    rec = rec_by_id[home["ref"]]
+    if status == "promising":
+        # English-decoded studies are judged on the WER criterion; the Chinese
+        # dual-target trial (F1) on the CER criterion (see participants.yaml
+        # header) -- the badge tooltip names which criterion applies.
+        crit = ("Chinese criteria: online, vocab &gt; 3.5k, CER &lt; 12.8%, vocal paralysis"
+                if home["ref"] == "fudan2026" else
+                "English criteria: online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis")
+        badge = (f'<span class="prom-badge" title="{crit}">Promising</span>')
+        return badge + " " + _cohort_link_html(rec, f"{rec['citation']} \u2197")
+    # hours: independent home use with cumulative totals
+    return _cohort_link_html(rec, f"{home.get('text') or 'home use'} \u2197")
+
+
 def _cohort_rows_html(cohort_rows: list[dict[str, Any]],
                       study_records: list[dict[str, Any]]) -> str:
     """Emit the interactive HTML Table 1 <tr> rows from participants.yaml data."""
@@ -3271,21 +3290,9 @@ def _cohort_rows_html(cohort_rows: list[dict[str, Any]],
             suffix = "\u25b3"
             tip = (f"Vocal paralysis ({row['speech_note']})"
                    if row["speech_note"] else "Vocal paralysis")
-        home = row["home_use"]
-        status = home["status"]
-        if status == "n_a":
-            home_html = "n/a"
-        elif status == "not_yet":
-            home_html = ('<span class="nyet-badge" title="Performance has not reached the '
-                         'Promising criteria; home use not yet feasible">Not yet</span>')
-        else:
-            rec = rec_by_id[home["ref"]]
-            if status == "promising":
-                badge = ('<span class="prom-badge" title="Online, vocab &gt; 71.4k, '
-                         'WER &lt; 12.8%, vocal paralysis">Promising</span>')
-                home_html = badge + " " + _cohort_link_html(rec, f"{rec['citation']} \u2197")
-            else:  # hours: independent home use with cumulative totals
-                home_html = _cohort_link_html(rec, f"{home.get('text') or 'home use'} \u2197")
+        home_html = "<br>".join(
+            _cohort_home_entry_html(h, rec_by_id) for h in row["home_use"]
+        )
         trs.append(
             f'        <tr class="cohort-row" data-pid="{html_lib.escape(pid)}">\n'
             f'          <td class="cohort-pid">{html_lib.escape(pid)}'
@@ -3348,7 +3355,8 @@ def _cohort_footnote_html(cohort_rows: list[dict[str, Any]]) -> str:
             f"<b>{coined}</b> coined IDs \u00b7 "
             f"<b>n/r</b> = not reported \u00b7 <b>n/a</b> = not applicable \u00b7 "
             f"<b>Not yet</b> = performance below the Promising criteria \u00b7\n"
-            f"      <b>Promising</b> = online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis")
+            f"      <b>Promising criteria (English)</b> = online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis · "
+            f"<b>Promising criteria (Chinese)</b> = online, vocab &gt; 3.5k, CER &lt; 12.8%, vocal paralysis")
 
 
 def export_interactive_html(
@@ -3377,8 +3385,8 @@ def export_interactive_html(
     geom : dict of str to Any
         Data-to-SVG geometry payload captured from the Matplotlib figure.
     counts_summary : dict of str to Any
-        Cohort summary containing ``total_unique``, ``home_summary``, and
-        ``metadata`` used for the live participant counters.
+        Cohort summary containing ``total_unique`` and ``metadata`` used for
+        the live participant counters.
     verify_overlaps : bool, default=True
         Whether to run the pairwise text bounding-box overlap check on Figure 2's
         upper half before emitting SVG.
@@ -3394,7 +3402,6 @@ def export_interactive_html(
     meta_out = {
         "title": str(meta.get("title", "Living Timeline of Communication Neuroprostheses")),
         "total_unique": counts_summary.get("total_unique", 0),
-        "home_summary": str(counts_summary.get("home_summary", "")),
     }
     # Visible <h1> carries the underline span (TITLE_UNDERLINE); the
     # browser-tab <title> substitutes the plain escaped text instead.

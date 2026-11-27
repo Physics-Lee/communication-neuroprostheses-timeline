@@ -24,8 +24,8 @@ metadata:
   repository: "communication-neuroprostheses-timeline"
   last_updated: "2026-11-27"
   update_cadence: "weekly"
-  # Participant-domain metadata (participant_aliases, home_use_summary) moved
-  # to participants.yaml on 2026-11-27; render_timeline.py accepts either file.
+  # Participant-domain metadata (participant_aliases) moved to
+  # participants.yaml on 2026-11-27; render_timeline.py accepts either file.
 
 studies:
   - id: willett2021
