@@ -9,7 +9,7 @@
 ![Living Timeline of Communication Neuroprostheses](communication_neuroprostheses_timeline.png)
 
 - **矢量 PDF（内嵌 TrueType Type-42 字体）**：[`communication_neuroprostheses_timeline.pdf`](communication_neuroprostheses_timeline.pdf)
-- **交互式 HTML 版（单文件、零依赖、界面为全英文）**：[`communication_neuroprostheses_timeline.html`](communication_neuroprostheses_timeline.html) — **在线地址 <https://physics-lee.github.io/communication-neuroprostheses-timeline/>**（GitHub Pages）。点击图内图例或筛选 chips 即可按任意维度切换研究显示（数据可用性含预印本/再分析、B2V 语音 vs. B2T 文本、实时 vs. 离线、电极类型、言语能力、任务范式、模态轨道，另支持自由文本搜索）。其中 **解码输出与任务范式各只提供两个选项**；记录为 `both`（两者兼具）的研究在任一选项开启时保持可见。提供三种排版模式（默认 **Dim 淡出**、**Reflow 紧凑重排**、**Hide 原位隐藏**）；首次加载以及进入时间轴全屏（按钮或 `F` 键）时，各研究的标记、引线与卡片会按年份从左到右依次生成播放一次入场动画（系统开启"减少动态效果"时自动跳过）；队列计数（`n = … unique participants`）实时联动。在时间轴下方依次内嵌交互式 Table 1 受试者总表（全队列 20 名受试者，支持点击按受试者筛选）与交互式基准概览 SVG（图 2 上半部分 Panels a–d：32 项通信神经假体研究词表规模漏斗及 8 项开源研究的公开句子数、在线词错率与在线通信速度），其下方依次为选中研究详情卡（`SELECTED STUDY`）与研究卡片列表（`Study cards`）；点击时间轴卡片或基准柱状图任一柱体即可联动高亮并展开该研究的独立详情卡，完整汇报 6 个图例维度、受试者信息与四项结构化指标（`vocab_size` 词库大小、`sentences` 数据量、`wer` 词错率、`speed` 速度），并附论文 / 数据集 DOI 直达链接。研究计数按**论文篇数**计（35；Levin et al., 2026 在 speech 与 handwriting 各保留一卡，故渲染 36 张卡片）。
+- **交互式 HTML 版（单文件、零依赖、界面为全英文）**：[`communication_neuroprostheses_timeline.html`](communication_neuroprostheses_timeline.html) — **在线地址 <https://physics-lee.github.io/communication-neuroprostheses-timeline/>**（GitHub Pages）。点击图内图例或筛选 chips 即可按任意维度切换研究显示（数据可用性含预印本/再分析、B2V 语音 vs. B2T 文本、实时 vs. 离线、电极类型、言语能力、任务范式、模态轨道，另支持自由文本搜索）。其中 **解码输出与任务范式各只提供两个选项**；记录为 `both`（两者兼具）的研究在任一选项开启时保持可见。提供三种排版模式（默认 **Dim 淡出**、**Reflow 紧凑重排**、**Hide 原位隐藏**）；首次加载以及进入时间轴全屏（按钮或 `F` 键）时，各研究的标记、引线与卡片会按年份从左到右依次生成播放一次入场动画（系统开启"减少动态效果"时自动跳过）；队列计数（`n = … unique participants`）实时联动。在时间轴下方依次内嵌交互式 Table 1 受试者总表（全队列 21 名受试者，支持点击按受试者筛选）与交互式基准概览 SVG（图 2 上半部分 Panels a–d：32 项通信神经假体研究词表规模漏斗及 8 项开源研究的公开句子数、在线词错率与在线通信速度），其下方依次为选中研究详情卡（`SELECTED STUDY`）与研究卡片列表（`Study cards`）；点击时间轴卡片或基准柱状图任一柱体即可联动高亮并展开该研究的独立详情卡，完整汇报 6 个图例维度、受试者信息与四项结构化指标（`vocab_size` 词库大小、`sentences` 数据量、`wer` 词错率、`speed` 速度），并附论文 / 数据集 DOI 直达链接。研究计数按**论文篇数**计（36；Levin et al., 2026 在 speech 与 handwriting 各保留一卡，故渲染 37 张卡片）。
 - **结构化数据集（YAML 主数据源 + 自动同步 JSON）**：[`studies.yaml`](studies.yaml) · [`studies.json`](studies.json)
 - **独立排版与校验引擎**：[`render_timeline.py`](render_timeline.py)
 - **每周文献与预印本自动巡检脚本**：[`weekly_patrol.py`](weekly_patrol.py)
@@ -26,7 +26,7 @@
 |---|---|---|---|
 | **1. 数据可用性** | `data_availability` | 标记点颜色 + 轨道垂直位置（`open` 直接落在时间轨道线上；其余类别向各自标签侧悬挂 `0.52` 单位） | `open`（`#00A087` 青绿）· `on_request`（`#c07f00` 琥珀黄）· `closed`（`#cc3324` 红）· `preprint`（`#7F7F7F` 灰）· `reanalysis`（`#7B3294` 紫） |
 | **2. 解码模式** | `decoding_mode` | 标记点填充样式 | `online`（实心填充 = 实时闭环受试者演示）· `offline`（空心白底配粗彩环 = 离线分析 / 重分析） |
-| **3. 电极类型** | `electrode` | 标记点几何形状 | `ecog`（`o` 圆形）· `utah`（`s` 正方形）· `thin_film`（`h` 六边形，如 Neuralink N1）· `microwire`（`v` 倒三角形，如 Paradromics Connexus） |
+| **3. 电极类型** | `electrode` | 标记点几何形状 | `ecog`（`o` 圆形）· `utah`（`s` 正方形）· `thin_film`（`h` 六边形，柔性聚合物薄膜微电极，如 Neuralink N1、阶梯医疗超柔性电极）· `microwire`（`v` 倒三角形，如 Paradromics Connexus） |
 | **4. 言语能力** | `participants` 后缀 | 受试者编号后的三角形后缀 | `▲` = 具备自然发声能力的受试者 · `△` = 言语瘫痪受试者（构音障碍 / 失语 / 闭锁综合征） |
 | **5. 任务范式** | `task_instruction` | 第 1 行（文献引用行）末尾菱形后缀 | `inner`（`◆` 内部言语 / 默念）· `intended`（`◇` 尝试发声 / 口型 / 意图运动）· `both`（`◆/◇` 两种范式均进行了验证） |
 | **6. 解码输出** | `decoded_output` | 第 2 行（方法简述后）末尾五边形后缀 | `voice`（`⬟` 直接神经到语音合成）· `text`（`⬠` 脑到文本解码，含可选的解码文本 TTS 朗读）· `both`（`⬟/⬠` 两种输出均进行了演示） |

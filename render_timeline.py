@@ -741,7 +741,7 @@ def render_timeline(
     h3 = [Line2D([], [], marker=m, ls="", color="#7F7F7F",
                  markeredgecolor="white", markersize=10, label=lab)
           for m, lab in [("o", "ECoG"), ("s", "Utah array"),
-                         ("h", "thin-film threads"),
+                         ("h", "polymer thin-film"),
                          ("v", "microwire array")]]
     leg1 = ax.legend(handles=h1, loc="upper left", bbox_to_anchor=(0.002, 1.0),
                      title="data availability", fontsize=LEG_FS, title_fontsize=LEG_TITLE_FS,
@@ -1871,7 +1871,7 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
         ("electrode", "electrode type", [
             ("solid-circle", GRAY, "ECoG", "ecog"),
             ("solid-square", GRAY, "Utah array", "utah"),
-            ("solid-hex", GRAY, "thin-film threads", "thin_film"),
+            ("solid-hex", GRAY, "polymer thin-film", "thin_film"),
             ("solid-tri-v", GRAY, "microwire array", "microwire"),
         ]),
         ("speech_ability", "speech ability", [
@@ -2236,7 +2236,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       <b>Ch. (impl.)</b> = total implanted channels · <b>Ch. (dec.)</b> = channels fed into the communication decoder ·
       <b>Interval</b> = symptom onset or diagnosis to implantation · <b>Home use</b> = independent daily use
     </p>
-    <table class="cohort-tbl" aria-label="Table 1: The twenty participants of the communication-neuroprosthesis literature and company reports">
+    <table class="cohort-tbl" aria-label="Table 1: The twenty-one participants of the communication-neuroprosthesis literature and company reports">
       <thead>
         <tr>
           <th>ID</th>
@@ -2364,10 +2364,16 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
           <td class="cohort-pid">C1<span class="cohort-sp" title="Vocal paralysis (dysarthria)">△</span></td>
           <td>Paradromics</td><td>MND</td><td>Connexus</td><td><span class="nr">n/r</span></td><td><span class="nr">n/r</span></td><td><span class="nr">n/r</span></td><td>speech</td><td><span class="nr">n/r</span></td><td>2026-06<sup>‡</sup></td><td><span class="nyet-badge" title="Performance has not reached the Promising criteria; home use not yet feasible">Not yet</span></td>
         </tr>
+        <tr class="cohort-row" data-pid="F1">
+          <td class="cohort-pid">F1<span class="cohort-sp" title="Vocal paralysis (dysarthria)">△</span></td>
+          <td>Fudan / Huashan</td><td>ALS</td><td>StairMed</td><td>512</td><td>256<br>256</td><td><span class="nr">n/r</span></td>
+          <td>speech</td><td>~2 y</td><td>2026-09<sup>‡</sup></td><td><span class="prom-badge" title="Online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis">Promising</span>
+              <a href="https://mp.weixin.qq.com/s/TudsuvgpYSUXT99xNLXEFQ" target="_blank" rel="noopener" onclick="event.stopPropagation()">StairMed &amp; Fudan, 2026.11.26 ↗</a></td>
+        </tr>
       </tbody>
     </table>
     <p class="cohort-foot">
-      <b>▲</b> can speak naturally (6/20) · <b>△</b> vocal paralysis (14/20) · <b>Z1, V1–V3, C1</b> coined IDs · <sup>†</sup>derived from post-implant day · <sup>‡</sup>company report · <b>n/r</b> = not reported · <b>n/a</b> = not applicable · <b>Not yet</b> = performance below the Promising criteria ·
+      <b>▲</b> can speak naturally (6/21) · <b>△</b> vocal paralysis (15/21) · <b>F1, Z1, V1–V3, C1</b> coined IDs · <sup>†</sup>derived from post-implant day · <sup>‡</sup>company/institutional report · <b>n/r</b> = not reported · <b>n/a</b> = not applicable · <b>Not yet</b> = performance below the Promising criteria ·
       <b>Promising</b> = online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis
     </p>
   </div>

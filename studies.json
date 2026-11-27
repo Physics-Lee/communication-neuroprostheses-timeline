@@ -2,7 +2,7 @@
   "metadata": {
     "title": "Speech, Typing, and Handwriting Neuroprostheses for People with Paralysis: Data Openness, Independent Reproduction, and Clinical Maturity",
     "repository": "communication-neuroprostheses-timeline",
-    "last_updated": "2026-11-09",
+    "last_updated": "2026-11-26",
     "update_cadence": "weekly",
     "home_use_summary": "1 used a system at home (T15)",
     "participant_aliases": {
@@ -880,6 +880,29 @@
         "P7▲"
       ],
       "url": "https://neuralink.com/updates/two-years-of-telepathy/"
+    },
+    {
+      "id": "fudan2026",
+      "citation": "StairMed & Fudan Univ., 2026.11.26",
+      "date": "2026-11-26",
+      "year_fraction": 2026.9,
+      "lane": "speech",
+      "electrode": "thin_film",
+      "data_availability": "closed",
+      "decoding_mode": "online",
+      "task_instruction": "intended",
+      "decoded_output": "text",
+      "descriptor": "wireless dual-target Mandarin BCI",
+      "metrics": {
+        "vocab_size": "vocab > daily Chinese",
+        "sentences": "n/r",
+        "wer": "CER <5% voiced / <10% silent",
+        "speed": "80/110 cpm"
+      },
+      "participants": [
+        "F1△"
+      ],
+      "url": "https://mp.weixin.qq.com/s/TudsuvgpYSUXT99xNLXEFQ"
     }
   ]
 }
