@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "studies.yaml"
+      - "participants.yaml"
       - "render_timeline.py"
   workflow_dispatch:
 
@@ -33,13 +34,13 @@ jobs:
         run: |
           python render_timeline.py --yaml studies.yaml --out communication_neuroprostheses_timeline --check-overlaps
 
-      - name: Commit updated timeline figures & synced JSON if studies.yaml changed
+      - name: Commit updated timeline figures & synced JSON if data changed
         if: github.event_name == 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet -- communication_neuroprostheses_timeline.png communication_neuroprostheses_timeline.pdf communication_neuroprostheses_timeline.html studies.json; then
-            git add communication_neuroprostheses_timeline.png communication_neuroprostheses_timeline.pdf communication_neuroprostheses_timeline.html studies.json
-            git commit -m "auto: re-render communication_neuroprostheses_timeline.{png,pdf,html} and sync studies.json"
+          if ! git diff --quiet -- communication_neuroprostheses_timeline.png communication_neuroprostheses_timeline.pdf communication_neuroprostheses_timeline.html studies.json participants.json; then
+            git add communication_neuroprostheses_timeline.png communication_neuroprostheses_timeline.pdf communication_neuroprostheses_timeline.html studies.json participants.json
+            git commit -m "auto: re-render communication_neuroprostheses_timeline.{png,pdf,html} and sync studies.json/participants.json"
             git push
           fi

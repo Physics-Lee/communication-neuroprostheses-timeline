@@ -1,0 +1,331 @@
+# ============================================================================
+# Participant cohort (Table 1) — single source of truth for the implanted
+# participants of the communication-neuroprosthesis literature and reports.
+# Repository: communication-neuroprostheses-timeline
+# ============================================================================
+# Drives the interactive HTML edition's Table 1 (render_timeline.py) and the
+# sister review repo's thin-wrapper LaTeX emitter (booktabs tab:cohort body).
+#
+# Schema (per row):
+#   pid               : participant ID as printed in the papers / cards
+#   coined            : true if this repository coined the ID (not in any
+#                       publication); rows with this flag are listed in the
+#                       Table 1 footnote and aria-label
+#   speech            : natural (can speak naturally, print suffix "▲") |
+#                       paralysis (vocal paralysis: dysarthria / anarthria /
+#                       LIS, print suffix "△"); validated against the ▲/△
+#                       suffixes of the studies.yaml participants lists
+#   institute         : implanting program / company (display string)
+#   etiology          : display string (ALS, stroke, SCI, MND, ...)
+#   electrode_display : display string for the Electrode column (product or
+#                       class name; NOT the studies.yaml 4-value enum)
+#   ch_impl           : total implanted channels; int, list (one entry per
+#                       implant; one table line each), or "n/r"
+#   ch_dec            : channels fed into the communication decoder; int,
+#                       list (one entry per study use; one table line each),
+#                       or "n/r"
+#   side              : L | bi | "n/r"
+#   modality          : list of lanes this participant used, in study order;
+#                       one table line each; cross-validated against the
+#                       lanes where the pid appears in studies.yaml
+#   interval          : symptom onset or diagnosis to implantation
+#                       (display string)
+#   implanted         : implantation date "YYYY-MM" or upper bound "<YYYY-MM"
+#   home_use          : status: n_a | not_yet | promising | hours
+#                       plus ref: studies.yaml study id behind the badge /
+#                       home-use citation (validated to exist)
+#
+# Optional row-level notes are kept as YAML comments; the Table 1 footnote
+# and all counts are derived, never stored.
+# ============================================================================
+
+metadata:
+  # Aliases are participant-domain facts (re-implant IDs resolving to the
+  # same individual); migrated here from studies.yaml metadata on
+  # 2026-11-27. render_timeline.py keeps accepting them from either file.
+  participant_aliases:
+    B1r: B1  # Bravo-1r is Bravo-1's higher-density re-implant (same individual)
+  home_use_summary: "1 used a system at home (T15)"
+
+participants:
+  # ---- BrainGate2 intracortical consortium ----
+  - pid: T5
+    speech: natural
+    institute: BrainGate2
+    etiology: SCI
+    electrode_display: Utah
+    ch_impl: 192
+    ch_dec: 192
+    side: L
+    modality: [handwriting]
+    interval: "9 y"
+    implanted: "2016-08"
+    home_use: {status: n_a}
+  - pid: T12
+    speech: paralysis
+    speech_note: dysarthria
+    institute: BrainGate2
+    etiology: ALS
+    electrode_display: Utah
+    ch_impl: 256
+    ch_dec: [128, 128]        # speech (Brandman) + handwriting (Friehs) papers
+    side: L
+    modality: [speech, handwriting]
+    interval: "9 y"
+    implanted: "2022-03"
+    home_use: {status: not_yet}
+  - pid: T15
+    speech: paralysis
+    speech_note: dysarthria
+    institute: BrainGate2
+    etiology: ALS
+    electrode_display: Utah
+    ch_impl: 256
+    ch_dec: [256, 256]        # Card et al. 2024 + Card et al. 2026 home-use
+    side: L
+    modality: [speech]
+    interval: "5 y"
+    implanted: "2023-07"
+    home_use: {status: hours, ref: card2026, text: "3,800 h, 444 d"}
+  - pid: T16
+    speech: paralysis
+    speech_note: dysarthria
+    institute: BrainGate2
+    etiology: stroke
+    electrode_display: Utah
+    ch_impl: 256
+    ch_dec: 64
+    side: L
+    modality: [speech]
+    interval: "19 y"
+    implanted: "2023-12"
+    home_use: {status: promising, ref: fogg2026}
+  - pid: T17
+    speech: paralysis
+    speech_note: dysarthria / locked-in syndrome
+    institute: BrainGate2
+    etiology: ALS
+    electrode_display: Utah
+    ch_impl: 384
+    ch_dec: [256, 256]        # speech (Fogg) + typing (Jude et al., 2026a)
+    side: L
+    modality: [speech, typing]
+    interval: "3 y"
+    implanted: "2024-02"
+    home_use: {status: promising, ref: jude2026a}
+  - pid: T18
+    speech: natural
+    institute: BrainGate2
+    etiology: SCI
+    electrode_display: Utah
+    ch_impl: 384
+    ch_dec: [384, 384]        # typing + handwriting (Levin et al., 2026)
+    side: bi
+    modality: [typing, handwriting]
+    interval: "1.5 y"
+    implanted: "<2024-11"     # upper bound; derived from post-implant day
+    home_use: {status: n_a}
+  - pid: T21
+    speech: paralysis
+    speech_note: dysarthria
+    institute: BrainGate2
+    etiology: ALS
+    electrode_display: Utah
+    ch_impl: 384
+    ch_dec: 384
+    side: bi
+    modality: [speech]
+    interval: "3 y"
+    implanted: "<2026-07"
+    home_use: {status: promising, ref: fogg2026}
+  - pid: T22
+    speech: paralysis
+    speech_note: anarthria
+    institute: BrainGate2
+    etiology: stroke
+    electrode_display: Utah
+    ch_impl: 384
+    ch_dec: 256
+    side: L
+    modality: [speech]
+    interval: "3 y"
+    implanted: "<2026-07"
+    home_use: {status: promising, ref: fogg2026}
+  # ---- UCSF ECoG program ----
+  - pid: B1
+    speech: paralysis
+    speech_note: anarthria
+    institute: UCSF
+    etiology: stroke
+    electrode_display: ECoG
+    ch_impl: [128, 253]       # 2019-02 implant; 2024-04 high-density re-implant
+    ch_dec: [128, 253]
+    side: L
+    modality: [speech, speech]
+    interval: ["16 y", "21 y"]
+    implanted: ["2019-02", "2024-04"]
+    home_use: {status: not_yet}
+  - pid: B3
+    speech: paralysis
+    speech_note: anarthria
+    institute: UCSF
+    etiology: stroke
+    electrode_display: ECoG
+    ch_impl: 253
+    ch_dec: 253
+    side: L
+    modality: [speech]
+    interval: "17 y"
+    implanted: "2022-09"
+    home_use: {status: not_yet}
+  - pid: B6
+    speech: paralysis
+    speech_note: severe vocal-tract paralysis
+    institute: UCSF
+    etiology: ALS
+    electrode_display: ECoG
+    ch_impl: 253
+    ch_dec: [253, 253]        # Metzger et al., 2023-type stack + Brosler 2026
+    side: L
+    modality: [speech]
+    interval: "4 y"
+    implanted: "2025-03"
+    home_use: {status: not_yet}
+  # ---- JHU CortiCom ECoG trial ----
+  - pid: CC01
+    speech: paralysis
+    speech_note: dysarthria
+    institute: JHU
+    etiology: ALS
+    electrode_display: ECoG
+    ch_impl: 128
+    ch_dec: 64
+    side: L
+    modality: [speech]
+    interval: "8 y"
+    implanted: "2022-07"
+    home_use: {status: not_yet}
+  # ---- Caltech supramarginal gyrus intracortical trial ----
+  - pid: P1
+    speech: natural
+    institute: Caltech
+    etiology: SCI
+    electrode_display: Utah
+    ch_impl: 288
+    ch_dec: 96
+    side: L
+    modality: [speech]
+    interval: "1.5 y"
+    implanted: "2016-11"
+    home_use: {status: n_a}
+  - pid: P2
+    speech: natural
+    institute: Caltech
+    etiology: SCI
+    electrode_display: Utah
+    ch_impl: 320
+    ch_dec: 64
+    side: L
+    modality: [speech]
+    interval: "3 y"
+    implanted: "2022-10"
+    home_use: {status: n_a}
+  # ---- ZJU Chinese handwriting trial ----
+  - pid: Z1
+    coined: true              # coined here; same ChiCTR2100050705 trial as xu2025
+    speech: natural
+    institute: ZJU
+    etiology: SCI
+    electrode_display: Utah
+    ch_impl: 192
+    ch_dec: 96
+    side: L
+    modality: [handwriting]
+    interval: "~3 y"
+    implanted: "2019-08"
+    home_use: {status: n_a}
+  # ---- Neuralink VOICE / PRIME trials ----
+  - pid: V1
+    coined: true
+    speech: paralysis
+    speech_note: dysarthria
+    institute: Neuralink
+    etiology: ALS
+    electrode_display: N1
+    ch_impl: 1020
+    ch_dec: "n/r"
+    side: L
+    modality: [speech]
+    interval: "n/r"
+    implanted: "<2026-10"
+    home_use: {status: not_yet}
+  - pid: V2
+    coined: true
+    speech: paralysis
+    speech_note: dysarthria
+    institute: Neuralink
+    etiology: ALS
+    electrode_display: N1
+    ch_impl: 1020
+    ch_dec: "n/r"
+    side: L
+    modality: [speech]
+    interval: "n/r"
+    implanted: "<2026-10"
+    home_use: {status: promising, ref: pouratian2026}
+  - pid: V3
+    coined: true
+    speech: paralysis
+    speech_note: dysarthria
+    institute: Neuralink
+    etiology: ALS
+    electrode_display: N1
+    ch_impl: 3072
+    ch_dec: "n/r"
+    side: L
+    modality: [speech]
+    interval: "n/r"
+    implanted: "<2026-10"
+    home_use: {status: promising, ref: pouratian2026}
+  - pid: P7
+    speech: natural
+    institute: Neuralink
+    etiology: ALS
+    electrode_display: N1
+    ch_impl: "n/r"
+    ch_dec: "n/r"
+    side: "n/r"
+    modality: [typing]
+    interval: "n/r"
+    implanted: "<2025-07"     # upper bound; estimated from a six-month follow-up post
+    home_use: {status: n_a}
+  # ---- Paradromics Connect-One ----
+  - pid: C1
+    coined: true
+    speech: paralysis
+    speech_note: dysarthria
+    institute: Paradromics
+    etiology: MND
+    electrode_display: Connexus
+    ch_impl: "n/r"
+    ch_dec: "n/r"
+    side: "n/r"
+    modality: [speech]
+    interval: "n/r"
+    implanted: "2026-06"
+    home_use: {status: not_yet}
+  # ---- StairMed-Fudan wireless dual-target Mandarin BCI trial ----
+  - pid: F1
+    coined: true
+    speech: paralysis         # ALS, severe dysarthria (husband understood ~20%)
+    speech_note: dysarthria
+    institute: Fudan / Huashan
+    etiology: ALS
+    electrode_display: StairMed
+    ch_impl: 512              # two brain targets x 256 ultra-flexible channels
+    ch_dec: [256, 256]        # dual-stream: phoneme/articulation + tone
+    side: "n/r"
+    modality: [speech]
+    interval: "~2 y"          # symptoms from 2024; implant 2026-09
+    implanted: "2026-09"
+    home_use: {status: promising, ref: fudan2026}

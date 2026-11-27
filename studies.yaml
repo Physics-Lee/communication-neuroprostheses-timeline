@@ -22,11 +22,10 @@
 metadata:
   title: "Speech, Typing, and Handwriting Neuroprostheses for People with Paralysis: Data Openness, Independent Reproduction, and Clinical Maturity"
   repository: "communication-neuroprostheses-timeline"
-  last_updated: "2026-11-26"
+  last_updated: "2026-11-27"
   update_cadence: "weekly"
-  home_use_summary: "1 used a system at home (T15)"
-  participant_aliases:
-    B1r: B1  # Bravo-1r is Bravo-1's higher-density re-implant (same individual)
+  # Participant-domain metadata (participant_aliases, home_use_summary) moved
+  # to participants.yaml on 2026-11-27; render_timeline.py accepts either file.
 
 studies:
   - id: willett2021

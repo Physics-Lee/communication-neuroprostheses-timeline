@@ -2,12 +2,8 @@
   "metadata": {
     "title": "Speech, Typing, and Handwriting Neuroprostheses for People with Paralysis: Data Openness, Independent Reproduction, and Clinical Maturity",
     "repository": "communication-neuroprostheses-timeline",
-    "last_updated": "2026-11-26",
-    "update_cadence": "weekly",
-    "home_use_summary": "1 used a system at home (T15)",
-    "participant_aliases": {
-      "B1r": "B1"
-    }
+    "last_updated": "2026-11-27",
+    "update_cadence": "weekly"
   },
   "studies": [
     {

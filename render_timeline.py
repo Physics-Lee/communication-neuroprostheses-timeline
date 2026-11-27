@@ -160,6 +160,151 @@ def normalize_participant_id(token: str, aliases: dict[str, str]) -> str:
     return aliases.get(raw, raw)
 
 
+def _load_yaml_or_json(path: str, sync_json: bool = True) -> dict:
+    """Load a YAML primary file with auto-synced JSON mirror, or the JSON alone.
+
+    Mirrors the historical studies.yaml/studies.json contract: when PyYAML is
+    available and the ``.yaml``/``.yml`` primary exists, re-write the sibling
+    ``.json`` after every load; otherwise read the ``.json`` directly.
+    """
+    if yaml is not None and os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            doc = yaml.safe_load(f)
+        if sync_json and path.endswith((".yaml", ".yml")):
+            json_path = os.path.splitext(path)[0] + ".json"
+            with open(json_path, "w", encoding="utf-8", newline="\n") as jf:
+                json.dump(doc, jf, ensure_ascii=False, indent=2)
+                jf.write("\n")
+    else:
+        json_path = (os.path.splitext(path)[0] + ".json"
+                     if path.endswith((".yaml", ".yml")) else path)
+        with open(json_path, "r", encoding="utf-8") as f:
+            doc = json.load(f)
+    return doc
+
+
+def load_participants(
+    participants_path: str,
+    study_records: list[dict[str, Any]],
+    aliases: dict[str, str],
+    lane_of_study: dict[str, str],
+) -> list[dict[str, Any]]:
+    """Load ``participants.yaml`` (or ``participants.json`` fallback) and validate
+    it against the studies.yaml cohort facts.
+
+    The file is the single source of truth for the Table 1 participant cohort
+    (both the interactive HTML edition here and the sister review repo's
+    thin-wrapper LaTeX emitter). Validation gates (fail fast on first error):
+
+    1. Every pid is unique and every required field is present.
+    2. ``speech`` is ``natural`` or ``paralysis`` and agrees with the ▲/△
+       triangle suffix the pid carries in studies.yaml (after alias
+       resolution). A pid never seen in studies.yaml, or seen with
+       conflicting suffixes, is an error.
+    3. The pid set is exactly the studies.yaml participant set (after alias
+       resolution) -- a new study without a Table 1 row (or vice versa)
+       fails the render.
+    4. ``modality`` covers exactly the distinct lanes where the pid appears
+       in studies.yaml (multiplicity and order are display choices tied to
+       the implant lines; B1 carries ``[speech, speech]`` for two implants).
+    5. ``home_use.status`` is one of ``n_a``/``not_yet``/``promising``/
+       ``hours`` and ``ref`` names an existing studies.yaml study id.
+    """
+    doc = _load_yaml_or_json(participants_path)
+    rows = doc.get("participants")
+    if not isinstance(rows, list) or not rows:
+        raise ValueError(f"{participants_path}: missing non-empty 'participants' list")
+
+    pid_suffix: dict[str, str] = {}
+    pid_lane_order: dict[str, list[str]] = {}
+    for rec in study_records:
+        for raw in rec["participants"]:
+            uid = normalize_participant_id(raw, aliases)
+            suffix = raw[-1]
+            if pid_suffix.setdefault(uid, suffix) != suffix:
+                raise ValueError(
+                    f"{uid}: conflicting speech-ability suffixes in studies.yaml"
+                )
+            if rec["lane"] not in pid_lane_order.setdefault(uid, []):
+                pid_lane_order[uid].append(rec["lane"])
+
+    known_study_ids = {rec["id"] for rec in study_records}
+    seen = set()
+    out = []
+    for row in rows:
+        pid = str(row.get("pid", "")).strip()
+        if not pid:
+            raise ValueError("participants.yaml: row without 'pid'")
+        if pid in seen:
+            raise ValueError(f"participants.yaml: duplicate pid {pid!r}")
+        seen.add(pid)
+        missing = [k for k in ("speech", "institute", "etiology", "electrode_display",
+                                "ch_impl", "ch_dec", "side", "modality", "interval",
+                                "implanted", "home_use") if k not in row]
+        if missing:
+            raise ValueError(f"participants.yaml {pid}: missing fields {missing}")
+
+        speech = row["speech"]
+        if speech not in ("natural", "paralysis"):
+            raise ValueError(f"participants.yaml {pid}: invalid speech {speech!r}")
+
+        expected_suffix = "\u25b2" if speech == "natural" else "\u25b3"
+        if pid not in pid_suffix:
+            raise ValueError(
+                f"participants.yaml {pid}: not found among studies.yaml participants"
+            )
+        if pid_suffix[pid] != expected_suffix:
+            raise ValueError(
+                f"participants.yaml {pid}: speech {speech!r} contradicts the "
+                f"{pid_suffix[pid]!r} suffix in studies.yaml"
+            )
+
+        modality = row["modality"]
+        if not isinstance(modality, list) or not modality:
+            raise ValueError(f"participants.yaml {pid}: 'modality' must be a non-empty list")
+        if set(modality) != set(pid_lane_order.get(pid, [])):
+            raise ValueError(
+                f"participants.yaml {pid}: modality lanes {sorted(set(modality))} != "
+                f"studies.yaml lane usage {sorted(set(pid_lane_order.get(pid, [])))} "
+                f"(multiplicity is a display choice tied to the ch_impl lines)"
+            )
+
+        home = row["home_use"]
+        if not isinstance(home, dict) or "status" not in home:
+            raise ValueError(f"participants.yaml {pid}: 'home_use' must map with 'status'")
+        if home["status"] not in ("n_a", "not_yet", "promising", "hours"):
+            raise ValueError(f"participants.yaml {pid}: invalid home_use.status {home['status']!r}")
+        ref = home.get("ref")
+        if ref is not None and ref not in known_study_ids:
+            raise ValueError(f"participants.yaml {pid}: home_use.ref {ref!r} is not a studies.yaml id")
+
+        out.append({
+            "pid": pid,
+            "coined": bool(row.get("coined", False)),
+            "speech": speech,
+            "speech_note": str(row["speech_note"]) if row.get("speech_note") else "",
+            "institute": str(row["institute"]),
+            "etiology": str(row["etiology"]),
+            "electrode_display": str(row["electrode_display"]),
+            "ch_impl": row["ch_impl"],
+            "ch_dec": row["ch_dec"],
+            "side": str(row["side"]),
+            "modality": list(modality),
+            "interval": row["interval"],
+            "implanted": row["implanted"],
+            "home_use": {"status": home["status"], "ref": ref,
+                          "text": str(home.get("text", ""))},
+        })
+
+    missing_rows = sorted(set(pid_suffix) - seen)
+    if missing_rows:
+        raise ValueError(
+            f"participants.yaml is missing Table 1 rows for studies.yaml "
+            f"participants: {missing_rows}"
+        )
+    return out
+
+
 def load_studies(
     yaml_path: str, sync_json: bool = True
 ) -> tuple[list[tuple[str, float, str, str, str, str, str]], dict[str, Any]]:
@@ -189,13 +334,7 @@ def load_studies(
         triangle suffix convention, or required four-item ``metrics`` schema.
     """
     if yaml is not None and os.path.exists(yaml_path):
-        with open(yaml_path, "r", encoding="utf-8") as f:
-            doc = yaml.safe_load(f)
-        if sync_json and yaml_path.endswith((".yaml", ".yml")):
-            json_path = os.path.splitext(yaml_path)[0] + ".json"
-            with open(json_path, "w", encoding="utf-8", newline="\n") as jf:
-                json.dump(doc, jf, ensure_ascii=False, indent=2)
-                jf.write("\n")
+        doc = _load_yaml_or_json(yaml_path, sync_json)
     else:
         json_path = (os.path.splitext(yaml_path)[0] + ".json"
                      if yaml_path.endswith((".yaml", ".yml")) else yaml_path)
@@ -203,8 +342,23 @@ def load_studies(
             doc = json.load(f)
 
     meta = doc.get("metadata", {})
-    aliases = meta.get("participant_aliases", {"B1r": "B1"})
-    home_summary = meta.get("home_use_summary", "1 used a system at home (T15)")
+    # participant_aliases / home_use_summary are participant-domain facts.
+    # Since 2026-11-27 they live in participants.yaml; studies.yaml metadata
+    # keeps working during (and after) the migration.
+    participants_meta = {}
+    participants_yaml_path = os.path.join(os.path.dirname(os.path.abspath(yaml_path)),
+                                          "participants.yaml")
+    if yaml is not None and os.path.exists(participants_yaml_path):
+        participants_meta = _load_yaml_or_json(participants_yaml_path, sync_json).get("metadata", {})
+    elif os.path.exists(os.path.splitext(participants_yaml_path)[0] + ".json"):
+        with open(os.path.splitext(participants_yaml_path)[0] + ".json", "r", encoding="utf-8") as f:
+            participants_meta = json.load(f).get("metadata", {})
+    aliases = {**meta.get("participant_aliases", {}), **participants_meta.get("participant_aliases", {})}
+    if not aliases:
+        aliases = {"B1r": "B1"}
+    home_summary = (participants_meta.get("home_use_summary")
+                    or meta.get("home_use_summary")
+                    or "1 used a system at home (T15)")
 
     items = []
     study_records = []
@@ -322,11 +476,11 @@ def load_studies(
         },
         "total_unique": len(all_participants),
         "home_summary": home_summary,
+        "aliases": aliases,
         "study_records": study_records,
         "metadata": meta,
     }
     return items, counts_summary
-
 
 def check_figure_overlaps(fig: Figure) -> list[tuple[str, str, float]]:
     """Inspect all text and legend artists in ``fig`` for bounding-box collisions.
@@ -417,6 +571,22 @@ def render_timeline(
         overlap by more than 1 px.
     """
     items, counts_summary = load_studies(yaml_path)
+
+    # Participant-domain single source (Table 1): load + cross-validate
+    # participants.yaml against the studies cohort facts, then expose the
+    # rows for the interactive HTML edition.
+    participants_path = os.path.join(
+        os.path.dirname(os.path.abspath(yaml_path)), "participants.yaml"
+    )
+    study_records = counts_summary["study_records"]
+    lane_of_study = {rec["id"]: rec["lane"] for rec in study_records}
+    cohort_rows = load_participants(
+        participants_path,
+        study_records,
+        counts_summary["aliases"],
+        lane_of_study,
+    )
+    counts_summary["cohort_rows"] = cohort_rows
 
     # Gate 1: every card carries a pentagon on the metric line and none on line 1;
     # every "listener" card is voice-marked.
@@ -741,7 +911,7 @@ def render_timeline(
     h3 = [Line2D([], [], marker=m, ls="", color="#7F7F7F",
                  markeredgecolor="white", markersize=10, label=lab)
           for m, lab in [("o", "ECoG"), ("s", "Utah array"),
-                         ("h", "polymer thin-film"),
+                         ("h", "flexible polymer intracortical probe"),
                          ("v", "microwire array")]]
     leg1 = ax.legend(handles=h1, loc="upper left", bbox_to_anchor=(0.002, 1.0),
                      title="data availability", fontsize=LEG_FS, title_fontsize=LEG_TITLE_FS,
@@ -1871,7 +2041,7 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
         ("electrode", "electrode type", [
             ("solid-circle", GRAY, "ECoG", "ecog"),
             ("solid-square", GRAY, "Utah array", "utah"),
-            ("solid-hex", GRAY, "polymer thin-film", "thin_film"),
+            ("solid-hex", GRAY, "flexible polymer intracortical probe", "thin_film"),
             ("solid-tri-v", GRAY, "microwire array", "microwire"),
         ]),
         ("speech_ability", "speech ability", [
@@ -2236,7 +2406,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       <b>Ch. (impl.)</b> = total implanted channels · <b>Ch. (dec.)</b> = channels fed into the communication decoder ·
       <b>Interval</b> = symptom onset or diagnosis to implantation · <b>Home use</b> = independent daily use
     </p>
-    <table class="cohort-tbl" aria-label="Table 1: The twenty-one participants of the communication-neuroprosthesis literature and company reports">
+    <table class="cohort-tbl" aria-label="__COHORT_ARIA__">
       <thead>
         <tr>
           <th>ID</th>
@@ -2253,128 +2423,11 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         </tr>
       </thead>
       <tbody>
-        <tr class="cohort-row" data-pid="T5">
-          <td class="cohort-pid">T5<span class="cohort-sp" title="Can speak naturally">▲</span></td>
-          <td>BrainGate2</td><td>SCI</td><td>Utah</td><td>192</td><td>192</td><td>L</td>
-          <td>handwriting</td><td>9 y</td><td>2016-08</td><td>n/a</td>
-        </tr>
-        <tr class="cohort-row" data-pid="T12">
-          <td class="cohort-pid">T12<span class="cohort-sp" title="Vocal paralysis (dysarthria)">△</span></td>
-          <td>BrainGate2</td><td>ALS</td><td>Utah</td><td>256</td><td>128<br>128</td><td>L</td>
-          <td>speech<br>handwriting</td><td>9 y</td><td>2022-03</td><td><span class="nyet-badge" title="Performance has not reached the Promising criteria; home use not yet feasible">Not yet</span></td>
-        </tr>
-        <tr class="cohort-row" data-pid="T15">
-          <td class="cohort-pid">T15<span class="cohort-sp" title="Vocal paralysis (dysarthria)">△</span></td>
-          <td>BrainGate2</td><td>ALS</td><td>Utah</td><td>256</td><td>256<br>256</td><td>L</td>
-          <td>speech</td><td>5 y</td><td>2023-07</td>
-          <td><a href="https://doi.org/10.1038/s41591-026-04414-6" target="_blank" rel="noopener" onclick="event.stopPropagation()">3,800 h, 444 d ↗</a></td>
-        </tr>
-        <tr class="cohort-row" data-pid="T16">
-          <td class="cohort-pid">T16<span class="cohort-sp" title="Vocal paralysis (dysarthria)">△</span></td>
-          <td>BrainGate2</td><td>stroke</td><td>Utah</td><td>256</td><td>64</td><td>L</td>
-          <td>speech</td><td>19 y</td><td>2023-12</td>
-          <td><span class="prom-badge" title="Online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis">Promising</span>
-              <a href="https://doi.org/10.64898/2026.07.23.739430" target="_blank" rel="noopener" onclick="event.stopPropagation()">Fogg et al., 2026 ↗</a></td>
-        </tr>
-        <tr class="cohort-row" data-pid="T17">
-          <td class="cohort-pid">T17<span class="cohort-sp" title="Vocal paralysis (dysarthria / locked-in syndrome)">△</span></td>
-          <td>BrainGate2</td><td>ALS</td><td>Utah</td><td>384</td><td>256<br>256</td><td>L</td>
-          <td>speech<br>typing</td><td>3 y</td><td>2024-02</td>
-          <td><span class="prom-badge" title="Online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis">Promising</span>
-              <a href="https://doi.org/10.1038/s41593-026-02218-y" target="_blank" rel="noopener" onclick="event.stopPropagation()">Jude et al., 2026a ↗</a></td>
-        </tr>
-        <tr class="cohort-row" data-pid="T18">
-          <td class="cohort-pid">T18<span class="cohort-sp" title="Can speak naturally">▲</span></td>
-          <td>BrainGate2</td><td>SCI</td><td>Utah</td><td>384</td><td>384<br>384</td><td>bi</td>
-          <td>typing<br>handwriting</td><td>1.5 y</td><td>2024-10<sup>†</sup></td><td>n/a</td>
-        </tr>
-        <tr class="cohort-row" data-pid="T21">
-          <td class="cohort-pid">T21<span class="cohort-sp" title="Vocal paralysis (dysarthria)">△</span></td>
-          <td>BrainGate2</td><td>ALS</td><td>Utah</td><td>384</td><td>384</td><td>bi</td>
-          <td>speech</td><td>3 y</td><td>&lt;2026-07</td>
-          <td><span class="prom-badge" title="Online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis">Promising</span>
-              <a href="https://doi.org/10.64898/2026.07.23.739430" target="_blank" rel="noopener" onclick="event.stopPropagation()">Fogg et al., 2026 ↗</a></td>
-        </tr>
-        <tr class="cohort-row" data-pid="T22">
-          <td class="cohort-pid">T22<span class="cohort-sp" title="Vocal paralysis (anarthria)">△</span></td>
-          <td>BrainGate2</td><td>stroke</td><td>Utah</td><td>384</td><td>256</td><td>L</td>
-          <td>speech</td><td>3 y</td><td>&lt;2026-07</td>
-          <td><span class="prom-badge" title="Online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis">Promising</span>
-              <a href="https://doi.org/10.64898/2026.07.23.739430" target="_blank" rel="noopener" onclick="event.stopPropagation()">Fogg et al., 2026 ↗</a></td>
-        </tr>
-        <tr class="cohort-row" data-pid="B1">
-          <td class="cohort-pid">B1<span class="cohort-sp" title="Vocal paralysis (anarthria)">△</span></td>
-          <td>UCSF</td><td>stroke</td><td>ECoG</td><td>128<br>253</td><td>128<br>253</td><td>L</td>
-          <td>speech<br>speech</td><td>16 y<br>21 y</td><td>2019-02<br>2024-04</td><td><span class="nyet-badge" title="Performance has not reached the Promising criteria; home use not yet feasible">Not yet</span></td>
-        </tr>
-        <tr class="cohort-row" data-pid="B3">
-          <td class="cohort-pid">B3<span class="cohort-sp" title="Vocal paralysis (anarthria)">△</span></td>
-          <td>UCSF</td><td>stroke</td><td>ECoG</td><td>253</td><td>253</td><td>L</td>
-          <td>speech</td><td>17 y</td><td>2022-09</td><td><span class="nyet-badge" title="Performance has not reached the Promising criteria; home use not yet feasible">Not yet</span></td>
-        </tr>
-        <tr class="cohort-row" data-pid="B6">
-          <td class="cohort-pid">B6<span class="cohort-sp" title="Vocal paralysis (severe vocal-tract paralysis)">△</span></td>
-          <td>UCSF</td><td>ALS</td><td>ECoG</td><td>253</td><td>253<br>253</td><td>L</td>
-          <td>speech</td><td>4 y</td><td>2025-03</td><td><span class="nyet-badge" title="Performance has not reached the Promising criteria; home use not yet feasible">Not yet</span></td>
-        </tr>
-        <tr class="cohort-row" data-pid="CC01">
-          <td class="cohort-pid">CC01<span class="cohort-sp" title="Vocal paralysis (dysarthria)">△</span></td>
-          <td>JHU</td><td>ALS</td><td>ECoG</td><td>128</td><td>64</td><td>L</td>
-          <td>speech</td><td>8 y</td><td>2022-07</td><td><span class="nyet-badge" title="Performance has not reached the Promising criteria; home use not yet feasible">Not yet</span></td>
-        </tr>
-        <tr class="cohort-row" data-pid="P1">
-          <td class="cohort-pid">P1<span class="cohort-sp" title="Can speak naturally">▲</span></td>
-          <td>Caltech</td><td>SCI</td><td>Utah</td><td>288</td><td>96</td><td>L</td>
-          <td>speech</td><td>1.5 y</td><td>2016-11</td><td>n/a</td>
-        </tr>
-        <tr class="cohort-row" data-pid="P2">
-          <td class="cohort-pid">P2<span class="cohort-sp" title="Can speak naturally">▲</span></td>
-          <td>Caltech</td><td>SCI</td><td>Utah</td><td>320</td><td>64</td><td>L</td>
-          <td>speech</td><td>3 y</td><td>2022-10</td><td>n/a</td>
-        </tr>
-        <tr class="cohort-row" data-pid="Z1">
-          <td class="cohort-pid">Z1<span class="cohort-sp" title="Can speak naturally">▲</span></td>
-          <td>ZJU</td><td>SCI</td><td>Utah</td><td>192</td><td>96</td><td>L</td>
-          <td>handwriting</td><td>~3 y</td><td>2019-08</td><td>n/a</td>
-        </tr>
-        <tr class="cohort-row" data-pid="V1">
-          <td class="cohort-pid">V1<span class="cohort-sp" title="Vocal paralysis (dysarthria)">△</span></td>
-          <td>Neuralink</td><td>ALS</td><td>N1</td><td>1,020</td><td><span class="nr">n/r</span></td><td>L</td>
-          <td>speech</td><td><span class="nr">n/r</span></td><td>&lt;2026-10</td><td><span class="nyet-badge" title="Performance has not reached the Promising criteria; home use not yet feasible">Not yet</span></td>
-        </tr>
-        <tr class="cohort-row" data-pid="V2">
-          <td class="cohort-pid">V2<span class="cohort-sp" title="Vocal paralysis (dysarthria)">△</span></td>
-          <td>Neuralink</td><td>ALS</td><td>N1</td><td>1,020</td><td><span class="nr">n/r</span></td><td>L</td>
-          <td>speech</td><td><span class="nr">n/r</span></td><td>&lt;2026-10</td>
-          <td><span class="prom-badge" title="Online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis">Promising</span>
-              <a href="https://doi.org/10.1002/mus.70436" target="_blank" rel="noopener" onclick="event.stopPropagation()">Pouratian et al., 2026 ↗</a></td>
-        </tr>
-        <tr class="cohort-row" data-pid="V3">
-          <td class="cohort-pid">V3<span class="cohort-sp" title="Vocal paralysis (dysarthria)">△</span></td>
-          <td>Neuralink</td><td>ALS</td><td>N1</td><td>3,072</td><td><span class="nr">n/r</span></td><td>L</td>
-          <td>speech</td><td><span class="nr">n/r</span></td><td>&lt;2026-10</td>
-          <td><span class="prom-badge" title="Online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis">Promising</span>
-              <a href="https://doi.org/10.1002/mus.70436" target="_blank" rel="noopener" onclick="event.stopPropagation()">Pouratian et al., 2026 ↗</a></td>
-        </tr>
-        <tr class="cohort-row" data-pid="P7">
-          <td class="cohort-pid">P7<span class="cohort-sp" title="Can speak naturally">▲</span></td>
-          <td>Neuralink</td><td>ALS</td><td>N1</td><td><span class="nr">n/r</span></td><td><span class="nr">n/r</span></td><td><span class="nr">n/r</span></td><td>typing</td><td><span class="nr">n/r</span></td><td>2025-06<sup>‡</sup></td><td>n/a</td>
-        </tr>
-        <tr class="cohort-row" data-pid="C1">
-          <td class="cohort-pid">C1<span class="cohort-sp" title="Vocal paralysis (dysarthria)">△</span></td>
-          <td>Paradromics</td><td>MND</td><td>Connexus</td><td><span class="nr">n/r</span></td><td><span class="nr">n/r</span></td><td><span class="nr">n/r</span></td><td>speech</td><td><span class="nr">n/r</span></td><td>2026-06<sup>‡</sup></td><td><span class="nyet-badge" title="Performance has not reached the Promising criteria; home use not yet feasible">Not yet</span></td>
-        </tr>
-        <tr class="cohort-row" data-pid="F1">
-          <td class="cohort-pid">F1<span class="cohort-sp" title="Vocal paralysis (dysarthria)">△</span></td>
-          <td>Fudan / Huashan</td><td>ALS</td><td>StairMed</td><td>512</td><td>256<br>256</td><td><span class="nr">n/r</span></td>
-          <td>speech</td><td>~2 y</td><td>2026-09<sup>‡</sup></td><td><span class="prom-badge" title="Online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis">Promising</span>
-              <a href="https://mp.weixin.qq.com/s/TudsuvgpYSUXT99xNLXEFQ" target="_blank" rel="noopener" onclick="event.stopPropagation()">StairMed &amp; Fudan, 2026.11.26 ↗</a></td>
-        </tr>
+__COHORT_ROWS__
       </tbody>
     </table>
     <p class="cohort-foot">
-      <b>▲</b> can speak naturally (6/21) · <b>△</b> vocal paralysis (15/21) · <b>F1, Z1, V1–V3, C1</b> coined IDs · <sup>†</sup>derived from post-implant day · <sup>‡</sup>company/institutional report · <b>n/r</b> = not reported · <b>n/a</b> = not applicable · <b>Not yet</b> = performance below the Promising criteria ·
-      <b>Promising</b> = online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis
+__COHORT_FOOT__
     </p>
   </div>
 
@@ -3174,6 +3227,130 @@ revealTimeline();
 </html>
 """
 
+_COHORT_NUM_WORDS = {
+    1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven",
+    8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen",
+    14: "fourteen", 15: "fifteen", 16: "sixteen", 17: "seventeen", 18: "eighteen",
+    19: "nineteen", 20: "twenty", 21: "twenty-one", 22: "twenty-two",
+    23: "twenty-three", 24: "twenty-four", 25: "twenty-five", 26: "twenty-six",
+    27: "twenty-seven", 28: "twenty-eight", 29: "twenty-nine", 30: "thirty",
+}
+
+
+def _cohort_link_html(rec: dict[str, Any], label: str) -> str:
+    """Announcement/home-use anchor for a Table 1 cell (study record -> href)."""
+    import html as html_lib
+    href = (f"https://doi.org/{rec['doi']}" if rec.get("doi") else rec.get("url", ""))
+    if not href:
+        return html_lib.escape(label)
+    return (f'<a href="{html_lib.escape(href, quote=True)}" target="_blank" rel="noopener" '
+            f'onclick="event.stopPropagation()">{html_lib.escape(label)}</a>')
+
+
+def _cohort_cell(value: Any) -> str:
+    """One Table 1 cell: scalar or list (one <br> line per entry); 'n/r' italicized."""
+    import html as html_lib
+    vals = value if isinstance(value, list) else [value]
+    strs = [html_lib.escape(str(v)) for v in vals]
+    if strs == ["n/r"]:
+        return '<span class="nr">n/r</span>'
+    return "<br>".join(strs)
+
+
+def _cohort_rows_html(cohort_rows: list[dict[str, Any]],
+                      study_records: list[dict[str, Any]]) -> str:
+    """Emit the interactive HTML Table 1 <tr> rows from participants.yaml data."""
+    import html as html_lib
+    rec_by_id = {rec["id"]: rec for rec in study_records}
+    trs = []
+    for row in cohort_rows:
+        pid = row["pid"]
+        if row["speech"] == "natural":
+            suffix, tip = "\u25b2", "Can speak naturally"
+        else:
+            suffix = "\u25b3"
+            tip = (f"Vocal paralysis ({row['speech_note']})"
+                   if row["speech_note"] else "Vocal paralysis")
+        home = row["home_use"]
+        status = home["status"]
+        if status == "n_a":
+            home_html = "n/a"
+        elif status == "not_yet":
+            home_html = ('<span class="nyet-badge" title="Performance has not reached the '
+                         'Promising criteria; home use not yet feasible">Not yet</span>')
+        else:
+            rec = rec_by_id[home["ref"]]
+            if status == "promising":
+                badge = ('<span class="prom-badge" title="Online, vocab &gt; 71.4k, '
+                         'WER &lt; 12.8%, vocal paralysis">Promising</span>')
+                home_html = badge + " " + _cohort_link_html(rec, f"{rec['citation']} \u2197")
+            else:  # hours: independent home use with cumulative totals
+                home_html = _cohort_link_html(rec, f"{home.get('text') or 'home use'} \u2197")
+        trs.append(
+            f'        <tr class="cohort-row" data-pid="{html_lib.escape(pid)}">\n'
+            f'          <td class="cohort-pid">{html_lib.escape(pid)}'
+            f'<span class="cohort-sp" title="{html_lib.escape(tip, quote=True)}">{suffix}</span></td>\n'
+            f'          <td>{html_lib.escape(row["institute"])}</td>'
+            f'<td>{html_lib.escape(row["etiology"])}</td>'
+            f'<td>{html_lib.escape(row["electrode_display"])}</td>'
+            f'<td>{_cohort_cell(row["ch_impl"])}</td>'
+            f'<td>{_cohort_cell(row["ch_dec"])}</td>'
+            f'<td>{_cohort_cell(row["side"])}</td>\n'
+            f'          <td>{_cohort_cell(row["modality"])}</td>'
+            f'<td>{_cohort_cell(row["interval"])}</td>'
+            f'<td>{_cohort_cell(row["implanted"])}</td>'
+            f'<td>{home_html}</td>\n'
+            f'        </tr>')
+    return "\n".join(trs)
+
+
+def _cohort_compress_ids(pids: list[str]) -> str:
+    """Compress consecutive numbered IDs sharing a prefix: V1, V2, V3 -> 'V1–V3'."""
+    import re
+    out = []
+    i = 0
+    while i < len(pids):
+        m = re.match(r"^(.*?)(\d+)$", pids[i])
+        if not m:
+            out.append(pids[i])
+            i += 1
+            continue
+        prefix, num = m.group(1), int(m.group(2))
+        j = i + 1
+        while j < len(pids):
+            m2 = re.match(r"^(.*?)(\d+)$", pids[j])
+            if m2 and m2.group(1) == prefix and int(m2.group(2)) == num + (j - i):
+                j += 1
+            else:
+                break
+        if j - i >= 3:
+            out.append(f"{pids[i]}\u2013{pids[j - 1]}")
+        else:
+            out.extend(pids[i:j])
+        i = j
+    return ", ".join(out)
+
+
+def _cohort_aria_label(cohort_rows: list[dict[str, Any]]) -> str:
+    n = len(cohort_rows)
+    word = _COHORT_NUM_WORDS.get(n, str(n))
+    return (f"Table 1: The {word} participants of the "
+            f"communication-neuroprosthesis literature and company reports")
+
+
+def _cohort_footnote_html(cohort_rows: list[dict[str, Any]]) -> str:
+    total = len(cohort_rows)
+    n_nat = sum(1 for r in cohort_rows if r["speech"] == "natural")
+    n_par = total - n_nat
+    coined = _cohort_compress_ids([r["pid"] for r in cohort_rows if r["coined"]])
+    return (f"      <b>\u25b2</b> can speak naturally ({n_nat}/{total}) \u00b7 "
+            f"<b>\u25b3</b> vocal paralysis ({n_par}/{total}) \u00b7 "
+            f"<b>{coined}</b> coined IDs \u00b7 "
+            f"<b>n/r</b> = not reported \u00b7 <b>n/a</b> = not applicable \u00b7 "
+            f"<b>Not yet</b> = performance below the Promising criteria \u00b7\n"
+            f"      <b>Promising</b> = online, vocab &gt; 71.4k, WER &lt; 12.8%, vocal paralysis")
+
+
 def export_interactive_html(
     out_html: str,
     studies: list[dict[str, Any]],
@@ -3213,6 +3390,7 @@ def export_interactive_html(
     """
     import html as html_lib
     meta = counts_summary.get("metadata", {})
+    cohort_rows = counts_summary.get("cohort_rows", [])
     meta_out = {
         "title": str(meta.get("title", "Living Timeline of Communication Neuroprostheses")),
         "total_unique": counts_summary.get("total_unique", 0),
@@ -3235,6 +3413,9 @@ def export_interactive_html(
            .replace("__STUDIES__", studies_json)
            .replace("__GEOM__", json.dumps(geom, ensure_ascii=False).replace("</", "<\\/"))
            .replace("__META__", json.dumps(meta_out, ensure_ascii=False).replace("</", "<\\/"))
+           .replace("__COHORT_ARIA__", html_lib.escape(_cohort_aria_label(cohort_rows)))
+           .replace("__COHORT_ROWS__", _cohort_rows_html(cohort_rows, studies))
+           .replace("__COHORT_FOOT__", _cohort_footnote_html(cohort_rows))
            .replace("__TITLE__", title_esc)
            .replace("__TITLE_H1__", title_h1)
            .replace("__VW__", f'{geom["sx1"] + 8:.0f}')

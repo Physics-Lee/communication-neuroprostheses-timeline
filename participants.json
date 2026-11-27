@@ -1,0 +1,452 @@
+{
+  "metadata": {
+    "participant_aliases": {
+      "B1r": "B1"
+    },
+    "home_use_summary": "1 used a system at home (T15)"
+  },
+  "participants": [
+    {
+      "pid": "T5",
+      "speech": "natural",
+      "institute": "BrainGate2",
+      "etiology": "SCI",
+      "electrode_display": "Utah",
+      "ch_impl": 192,
+      "ch_dec": 192,
+      "side": "L",
+      "modality": [
+        "handwriting"
+      ],
+      "interval": "9 y",
+      "implanted": "2016-08",
+      "home_use": {
+        "status": "n_a"
+      }
+    },
+    {
+      "pid": "T12",
+      "speech": "paralysis",
+      "speech_note": "dysarthria",
+      "institute": "BrainGate2",
+      "etiology": "ALS",
+      "electrode_display": "Utah",
+      "ch_impl": 256,
+      "ch_dec": [
+        128,
+        128
+      ],
+      "side": "L",
+      "modality": [
+        "speech",
+        "handwriting"
+      ],
+      "interval": "9 y",
+      "implanted": "2022-03",
+      "home_use": {
+        "status": "not_yet"
+      }
+    },
+    {
+      "pid": "T15",
+      "speech": "paralysis",
+      "speech_note": "dysarthria",
+      "institute": "BrainGate2",
+      "etiology": "ALS",
+      "electrode_display": "Utah",
+      "ch_impl": 256,
+      "ch_dec": [
+        256,
+        256
+      ],
+      "side": "L",
+      "modality": [
+        "speech"
+      ],
+      "interval": "5 y",
+      "implanted": "2023-07",
+      "home_use": {
+        "status": "hours",
+        "ref": "card2026",
+        "text": "3,800 h, 444 d"
+      }
+    },
+    {
+      "pid": "T16",
+      "speech": "paralysis",
+      "speech_note": "dysarthria",
+      "institute": "BrainGate2",
+      "etiology": "stroke",
+      "electrode_display": "Utah",
+      "ch_impl": 256,
+      "ch_dec": 64,
+      "side": "L",
+      "modality": [
+        "speech"
+      ],
+      "interval": "19 y",
+      "implanted": "2023-12",
+      "home_use": {
+        "status": "promising",
+        "ref": "fogg2026"
+      }
+    },
+    {
+      "pid": "T17",
+      "speech": "paralysis",
+      "speech_note": "dysarthria / locked-in syndrome",
+      "institute": "BrainGate2",
+      "etiology": "ALS",
+      "electrode_display": "Utah",
+      "ch_impl": 384,
+      "ch_dec": [
+        256,
+        256
+      ],
+      "side": "L",
+      "modality": [
+        "speech",
+        "typing"
+      ],
+      "interval": "3 y",
+      "implanted": "2024-02",
+      "home_use": {
+        "status": "promising",
+        "ref": "jude2026a"
+      }
+    },
+    {
+      "pid": "T18",
+      "speech": "natural",
+      "institute": "BrainGate2",
+      "etiology": "SCI",
+      "electrode_display": "Utah",
+      "ch_impl": 384,
+      "ch_dec": [
+        384,
+        384
+      ],
+      "side": "bi",
+      "modality": [
+        "typing",
+        "handwriting"
+      ],
+      "interval": "1.5 y",
+      "implanted": "<2024-11",
+      "home_use": {
+        "status": "n_a"
+      }
+    },
+    {
+      "pid": "T21",
+      "speech": "paralysis",
+      "speech_note": "dysarthria",
+      "institute": "BrainGate2",
+      "etiology": "ALS",
+      "electrode_display": "Utah",
+      "ch_impl": 384,
+      "ch_dec": 384,
+      "side": "bi",
+      "modality": [
+        "speech"
+      ],
+      "interval": "3 y",
+      "implanted": "<2026-07",
+      "home_use": {
+        "status": "promising",
+        "ref": "fogg2026"
+      }
+    },
+    {
+      "pid": "T22",
+      "speech": "paralysis",
+      "speech_note": "anarthria",
+      "institute": "BrainGate2",
+      "etiology": "stroke",
+      "electrode_display": "Utah",
+      "ch_impl": 384,
+      "ch_dec": 256,
+      "side": "L",
+      "modality": [
+        "speech"
+      ],
+      "interval": "3 y",
+      "implanted": "<2026-07",
+      "home_use": {
+        "status": "promising",
+        "ref": "fogg2026"
+      }
+    },
+    {
+      "pid": "B1",
+      "speech": "paralysis",
+      "speech_note": "anarthria",
+      "institute": "UCSF",
+      "etiology": "stroke",
+      "electrode_display": "ECoG",
+      "ch_impl": [
+        128,
+        253
+      ],
+      "ch_dec": [
+        128,
+        253
+      ],
+      "side": "L",
+      "modality": [
+        "speech",
+        "speech"
+      ],
+      "interval": [
+        "16 y",
+        "21 y"
+      ],
+      "implanted": [
+        "2019-02",
+        "2024-04"
+      ],
+      "home_use": {
+        "status": "not_yet"
+      }
+    },
+    {
+      "pid": "B3",
+      "speech": "paralysis",
+      "speech_note": "anarthria",
+      "institute": "UCSF",
+      "etiology": "stroke",
+      "electrode_display": "ECoG",
+      "ch_impl": 253,
+      "ch_dec": 253,
+      "side": "L",
+      "modality": [
+        "speech"
+      ],
+      "interval": "17 y",
+      "implanted": "2022-09",
+      "home_use": {
+        "status": "not_yet"
+      }
+    },
+    {
+      "pid": "B6",
+      "speech": "paralysis",
+      "speech_note": "severe vocal-tract paralysis",
+      "institute": "UCSF",
+      "etiology": "ALS",
+      "electrode_display": "ECoG",
+      "ch_impl": 253,
+      "ch_dec": [
+        253,
+        253
+      ],
+      "side": "L",
+      "modality": [
+        "speech"
+      ],
+      "interval": "4 y",
+      "implanted": "2025-03",
+      "home_use": {
+        "status": "not_yet"
+      }
+    },
+    {
+      "pid": "CC01",
+      "speech": "paralysis",
+      "speech_note": "dysarthria",
+      "institute": "JHU",
+      "etiology": "ALS",
+      "electrode_display": "ECoG",
+      "ch_impl": 128,
+      "ch_dec": 64,
+      "side": "L",
+      "modality": [
+        "speech"
+      ],
+      "interval": "8 y",
+      "implanted": "2022-07",
+      "home_use": {
+        "status": "not_yet"
+      }
+    },
+    {
+      "pid": "P1",
+      "speech": "natural",
+      "institute": "Caltech",
+      "etiology": "SCI",
+      "electrode_display": "Utah",
+      "ch_impl": 288,
+      "ch_dec": 96,
+      "side": "L",
+      "modality": [
+        "speech"
+      ],
+      "interval": "1.5 y",
+      "implanted": "2016-11",
+      "home_use": {
+        "status": "n_a"
+      }
+    },
+    {
+      "pid": "P2",
+      "speech": "natural",
+      "institute": "Caltech",
+      "etiology": "SCI",
+      "electrode_display": "Utah",
+      "ch_impl": 320,
+      "ch_dec": 64,
+      "side": "L",
+      "modality": [
+        "speech"
+      ],
+      "interval": "3 y",
+      "implanted": "2022-10",
+      "home_use": {
+        "status": "n_a"
+      }
+    },
+    {
+      "pid": "Z1",
+      "coined": true,
+      "speech": "natural",
+      "institute": "ZJU",
+      "etiology": "SCI",
+      "electrode_display": "Utah",
+      "ch_impl": 192,
+      "ch_dec": 96,
+      "side": "L",
+      "modality": [
+        "handwriting"
+      ],
+      "interval": "~3 y",
+      "implanted": "2019-08",
+      "home_use": {
+        "status": "n_a"
+      }
+    },
+    {
+      "pid": "V1",
+      "coined": true,
+      "speech": "paralysis",
+      "speech_note": "dysarthria",
+      "institute": "Neuralink",
+      "etiology": "ALS",
+      "electrode_display": "N1",
+      "ch_impl": 1020,
+      "ch_dec": "n/r",
+      "side": "L",
+      "modality": [
+        "speech"
+      ],
+      "interval": "n/r",
+      "implanted": "<2026-10",
+      "home_use": {
+        "status": "not_yet"
+      }
+    },
+    {
+      "pid": "V2",
+      "coined": true,
+      "speech": "paralysis",
+      "speech_note": "dysarthria",
+      "institute": "Neuralink",
+      "etiology": "ALS",
+      "electrode_display": "N1",
+      "ch_impl": 1020,
+      "ch_dec": "n/r",
+      "side": "L",
+      "modality": [
+        "speech"
+      ],
+      "interval": "n/r",
+      "implanted": "<2026-10",
+      "home_use": {
+        "status": "promising",
+        "ref": "pouratian2026"
+      }
+    },
+    {
+      "pid": "V3",
+      "coined": true,
+      "speech": "paralysis",
+      "speech_note": "dysarthria",
+      "institute": "Neuralink",
+      "etiology": "ALS",
+      "electrode_display": "N1",
+      "ch_impl": 3072,
+      "ch_dec": "n/r",
+      "side": "L",
+      "modality": [
+        "speech"
+      ],
+      "interval": "n/r",
+      "implanted": "<2026-10",
+      "home_use": {
+        "status": "promising",
+        "ref": "pouratian2026"
+      }
+    },
+    {
+      "pid": "P7",
+      "speech": "natural",
+      "institute": "Neuralink",
+      "etiology": "ALS",
+      "electrode_display": "N1",
+      "ch_impl": "n/r",
+      "ch_dec": "n/r",
+      "side": "n/r",
+      "modality": [
+        "typing"
+      ],
+      "interval": "n/r",
+      "implanted": "<2025-07",
+      "home_use": {
+        "status": "n_a"
+      }
+    },
+    {
+      "pid": "C1",
+      "coined": true,
+      "speech": "paralysis",
+      "speech_note": "dysarthria",
+      "institute": "Paradromics",
+      "etiology": "MND",
+      "electrode_display": "Connexus",
+      "ch_impl": "n/r",
+      "ch_dec": "n/r",
+      "side": "n/r",
+      "modality": [
+        "speech"
+      ],
+      "interval": "n/r",
+      "implanted": "2026-06",
+      "home_use": {
+        "status": "not_yet"
+      }
+    },
+    {
+      "pid": "F1",
+      "coined": true,
+      "speech": "paralysis",
+      "speech_note": "dysarthria",
+      "institute": "Fudan / Huashan",
+      "etiology": "ALS",
+      "electrode_display": "StairMed",
+      "ch_impl": 512,
+      "ch_dec": [
+        256,
+        256
+      ],
+      "side": "n/r",
+      "modality": [
+        "speech"
+      ],
+      "interval": "~2 y",
+      "implanted": "2026-09",
+      "home_use": {
+        "status": "promising",
+        "ref": "fudan2026"
+      }
+    }
+  ]
+}

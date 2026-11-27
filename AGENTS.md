@@ -10,7 +10,8 @@ This repository maintains the **Living Timeline of Communication Neuroprostheses
 
 | File | Role | Edit Policy |
 |---|---|---|
-| [`studies.yaml`](studies.yaml) | **Single source of truth** for all study cards, participant IDs, dates, and cohort metadata (`participant_aliases`, `home_use_summary`). | **Primary file to edit** when adding/updating studies. |
+| [`studies.yaml`](studies.yaml) | **Single source of truth for study cards**: citations, dates, the 6 visual-encoding dimensions, 4-item `metrics`, participants-per-study, and links. | **Primary file to edit** when adding/updating studies. |
+| [`participants.yaml`](participants.yaml) | **Single source of truth for the participant cohort (Table 1)**: one structured row per implanted participant (institute, etiology, channels, modality, implanted date, home use), plus participant-domain metadata (`participant_aliases`, `home_use_summary`). Cross-validated against studies.yaml at load time (pid set, ▲/△ suffixes, lane usage, home_use refs). Drives the interactive HTML Table 1 and the sister review repo's LaTeX cohort table via its thin-wrapper emitter. | **Primary file to edit** when adding/updating participants. |
 | [`studies.json`](studies.json) | Auto-generated JSON mirror of `studies.yaml` (written automatically whenever `render_timeline.py` runs with PyYAML installed). | **Do NOT hand-edit.** Always regenerate via `python render_timeline.py`. |
 | [`render_timeline.py`](render_timeline.py) | Self-contained two-pass layout solver, invariant gate checker, and PNG/PDF renderer. | Keep strictly **self-contained** (no external repo path dependencies). |
 | [`weekly_patrol.py`](weekly_patrol.py) | Automated literature patrol (Europe PMC + arXiv) and preprint-to-journal graduation checker (Crossref `is-preprint-of`). | Edit only when refining search queries or report formatting. |
@@ -26,8 +27,8 @@ This repository maintains the **Living Timeline of Communication Neuroprostheses
 ## Data Flow & How to Run
 
 ```text
-studies.yaml  ──►  python render_timeline.py --yaml studies.yaml --out communication_neuroprostheses_timeline --check-overlaps
-                        ├──► studies.json                                    (auto-synced JSON mirror)
+studies.yaml + participants.yaml  ──►  python render_timeline.py --yaml studies.yaml --out communication_neuroprostheses_timeline --check-overlaps
+                        ├──► studies.json / participants.json                 (auto-synced JSON mirrors)
                         ├──► communication_neuroprostheses_timeline.png      (200 DPI raster)
                         ├──► communication_neuroprostheses_timeline.pdf      (Type-42 vector PDF)
                         └──► communication_neuroprostheses_timeline.html     (single-file interactive edition)
@@ -68,7 +69,7 @@ Every card in `studies.yaml` belongs to one of three entry types and must follow
 - `decoding_mode`: `online` (solid marker = closed-loop participant demo) | `offline` (hollow white center with colored ring = offline analysis / benchmark reanalysis)
 - `electrode`: `ecog` (`o` circle) | `utah` (`s` square) | `thin_film` (`h` hexagon) | `microwire` (`v` down-triangle)
 - `participants`: non-empty list of strings; **every string must end with `▲` (`\u25b2`, natural speech intact) or `△` (`\u25b3`, vocal paralysis / dysarthria / anarthria / LIS)**.
-  - Re-implant aliases (e.g., `B1r: B1` for Bravo-1's re-implant) live under `metadata.participant_aliases` in `studies.yaml` so unique cohort totals (`total_unique` and per-lane `n = ... unique participants`) are deduplicated automatically.
+  - Re-implant aliases (e.g., `B1r: B1` for Bravo-1's re-implant) live under `metadata.participant_aliases` in `participants.yaml` (previously studies.yaml; both are accepted) so unique cohort totals (`total_unique` and per-lane `n = ... unique participants`) are deduplicated automatically.
   - Optional `n_override: <int>` overrides the displayed `n=` count when a study's participant count differs from `len(participants)`.
 - `task_instruction`: `inner` (`◆`) | `intended` (`◇`) | `both` (`◆/◇`) — appended automatically to Line 1 (`citation`).
 - `decoded_output`: `voice` (`⬟`) | `text` (`⬠`) | `both` (`⬟/⬠`) — appended automatically after `descriptor` on Line 2.
