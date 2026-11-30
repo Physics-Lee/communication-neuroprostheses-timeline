@@ -9,7 +9,7 @@
 ![Living Timeline of Communication Neuroprostheses](communication_neuroprostheses_timeline.png)
 
 - **矢量 PDF（内嵌 TrueType Type-42 字体）**：[`communication_neuroprostheses_timeline.pdf`](communication_neuroprostheses_timeline.pdf)
-- **交互式 HTML 版（单文件、零依赖、界面为全英文）**：[`communication_neuroprostheses_timeline.html`](communication_neuroprostheses_timeline.html) — **在线地址 <https://physics-lee.github.io/communication-neuroprostheses-timeline/>**（GitHub Pages）。点击图内图例或筛选 chips 即可按任意维度切换研究显示（数据可用性含预印本/再分析、B2V 语音 vs. B2T 文本、实时 vs. 离线、电极类型、言语能力、任务范式、模态轨道，另支持自由文本搜索）。其中 **解码输出与任务范式各只提供两个选项**；记录为 `both`（两者兼具）的研究在任一选项开启时保持可见。提供三种排版模式（默认 **Dim 淡出**、**Reflow 紧凑重排**、**Hide 原位隐藏**）；首次加载以及进入时间轴全屏（按钮或 `F` 键）时，各研究的标记、引线与卡片会按年份从左到右依次生成播放一次入场动画（系统开启"减少动态效果"时自动跳过）；队列计数（`n = … unique participants`）实时联动。在时间轴下方依次内嵌交互式 Table 1 受试者总表（全队列 21 名受试者，支持点击按受试者筛选）与交互式基准概览 SVG（图 2 上半部分 Panels a–d：32 项通信神经假体研究词表规模漏斗及 8 项开源研究的公开句子数、在线词错率与在线通信速度），其下方依次为选中研究详情卡（`SELECTED STUDY`）与研究卡片列表（`Study cards`）；点击时间轴卡片或基准柱状图任一柱体即可联动高亮并展开该研究的独立详情卡，完整汇报 6 个图例维度、受试者信息与四项结构化指标（`vocab_size` 词库大小、`sentences` 数据量、`wer` 词错率、`speed` 速度），并附论文 / 数据集 DOI 直达链接。研究计数按**论文篇数**计（36；Levin et al., 2026 在 speech 与 handwriting 各保留一卡，故渲染 37 张卡片）。
+- **交互式 HTML 版（单文件、零依赖、界面为全英文）**：[`communication_neuroprostheses_timeline.html`](communication_neuroprostheses_timeline.html) — **在线地址 <https://physics-lee.github.io/communication-neuroprostheses-timeline/>**（GitHub Pages）。点击图内图例或筛选 chips 即可按任意维度切换研究显示（数据可用性含预印本/再分析、证据层级、B2V 语音 vs. B2T 文本、实时 vs. 离线、电极类型、言语能力、任务范式、模态轨道，另支持自由文本搜索）。其中 **解码输出与任务范式各只提供两个选项**；记录为 `both`（两者兼具）的研究在任一选项开启时保持可见。提供三种排版模式（默认 **Dim 淡出**、**Reflow 紧凑重排**、**Hide 原位隐藏**）；首次加载以及进入时间轴全屏（按钮或 `F` 键）时，各研究的标记、引线与卡片会按年份从左到右依次生成播放一次入场动画（系统开启"减少动态效果"时自动跳过）；队列计数（`n = … unique participants`）实时联动。在时间轴下方依次内嵌交互式 Table 1 受试者总表（全队列 21 名受试者，按四个证据层级分组——**同行评审论文 / 预印本 / 会议摘要 / 新闻报道**，支持点击按受试者筛选）与交互式基准概览 SVG（图 2 上半部分 Panels a–d：32 项通信神经假体研究词表规模漏斗及 8 项开源研究的公开句子数、在线词错率与在线通信速度），其下方依次为选中研究详情卡（`SELECTED STUDY`）与研究卡片列表（`Study cards`）；点击时间轴卡片或基准柱状图任一柱体即可联动高亮并展开该研究的独立详情卡，完整汇报 6 个图例维度、证据层级、受试者信息与四项结构化指标（`vocab_size` 词库大小、`sentences` 数据量、`wer` 词错率、`speed` 速度），并附论文 / 数据集 DOI 直达链接。研究计数按**论文篇数**计（36；Levin et al., 2026 在 speech 与 handwriting 各保留一卡，故渲染 37 张卡片）。时间线**默认即打开姊妹论文仓库 Figure 1 的可引用层级视图**——`Evidence tier -> company news` chip 初始为关闭（34 张可引用层级卡片、18 名入图受试者）；点击打开该 chip 即可加回三则公司公告（37 张卡片、21 名受试者）。
 - **结构化数据集（YAML 主数据源 + 自动同步 JSON）**：[`studies.yaml`](studies.yaml) · [`studies.json`](studies.json)（研究卡片）；[`participants.yaml`](participants.yaml) · [`participants.json`](participants.json)（受试者队列，Table 1）
 - **独立排版与校验引擎**：[`render_timeline.py`](render_timeline.py)
 - **每周文献与预印本自动巡检脚本**：[`weekly_patrol.py`](weekly_patrol.py)
@@ -30,6 +30,18 @@
 | **4. 言语能力** | `participants` 后缀 | 受试者编号后的三角形后缀 | `▲` = 具备自然发声能力的受试者 · `△` = 言语瘫痪受试者（构音障碍 / 失语 / 闭锁综合征） |
 | **5. 任务范式** | `task_instruction` | 第 1 行（文献引用行）末尾菱形后缀 | `inner`（`◆` 内部言语 / 默念）· `intended`（`◇` 尝试发声 / 口型 / 意图运动）· `both`（`◆/◇` 两种范式均进行了验证） |
 | **6. 解码输出** | `decoded_output` | 第 2 行（方法简述后）末尾五边形后缀 | `voice`（`⬟` 直接神经到语音合成）· `text`（`⬠` 脑到文本解码，含可选的解码文本 TTS 朗读）· `both`（`⬟/⬠` 两种输出均进行了演示） |
+
+### 证据层级（`evidence_tier`，2026-11-30）
+除六个视觉维度外，每项研究还携带一个经程序化校验的（非视觉）分类字段 `evidence_tier`，标注其发表载体的可引用性——与姊妹论文仓库 Table 1 的分组规则同步：
+
+| 层级 | 允许取值 | 含义 |
+|---|---|---|
+| **同行评审论文** | `peer` | 同行评审期刊论文，**或同行评审会议论文集**（NeurIPS、Interspeech、ICLR、UAI） |
+| **预印本** | `preprint` | bioRxiv / medRxiv / arXiv 预印本 |
+| **会议摘要** | `abstract` | 仅为会议摘要（如 Pouratian et al., 2026，*Muscle Nerve* S101） |
+| **新闻报道** | `news` | 公司 / 机构官方公告（尚无论文；用 `url:` 而非 `doi:`） |
+
+在交互式 HTML 中，该字段驱动 `Evidence tier` 筛选 chips 与各研究卡片的元信息行；Table 1 则按**报道该受试者的最强层级**（peer > preprint > abstract > news）将 21 名受试者分为四组。姊妹论文仓库的 Figure 1 仅绘制三个可引用层级（peer / preprint / abstract）；HTML 的 `company news` chip 初始为关闭，交互时间线默认即呈现同一视图（点击打开即恢复全量 37 卡普查）。
 
 ### 星标研究（`★`）
 满足全部五项星标判据——**开源数据**、**在线（闭环）解码**、**词表 > 71.4k** 词形、**在线 WER < 12.8%**、且**至少一位受试者为言语瘫痪（`△`）**——的研究，其引用名前缀 `★`。当前共两篇：**Card et al., 2024**（T15）与 **Jude et al., 2026a**（T17/T18）。判据键印刷在两个版本图的左下角（`★ Open Data, Online, Vocab > 71.4k, WER < 12.8%, Vocal paralysis`）；星标集合定义于 [`render_timeline.py`](render_timeline.py) 的 `STAR_IDS`（渲染层标注，非 `studies.yaml` 数据字段）。
@@ -58,7 +70,7 @@ python render_timeline.py --yaml studies.yaml --out communication_neuroprosthese
 ```
 
 `render_timeline.py` 会自动执行以下步骤：
-1. **Schema 与不变量门禁校验**：检查全部 6 个视觉编码维度、4 个 `metrics` 键（`vocab_size`、`sentences`、`wer`、`speed`）、开源绿色标记压线规则、同层标记点最小间距（`>= 0.045 yr`），并自动导出同步 [`studies.json`](studies.json)。
+1. **Schema 与不变量门禁校验**：检查全部 6 个视觉编码维度、`evidence_tier` 取值枚举、4 个 `metrics` 键（`vocab_size`、`sentences`、`wer`、`speed`）、开源绿色标记压线规则、同层标记点最小间距（`>= 0.045 yr`），并自动导出同步 [`studies.json`](studies.json)。
 2. **受试者队列自动去重统计**：按模态泳道及全图范围对受试者编号自动去重计数（自动合并重植入别名，如 `B1r -> B1`）。
 3. **两阶段排版求解器**：第一阶段估算文本宽度，第二阶段从渲染器读取精确像素包围盒，自动排布交错垂直引线与水平导轨，并将图例间距均分控制在 `<= 0.5 px` 以内。
 4. **零重叠门禁（Zero-overlap gate）**：两两检查所有文本卡片与图例的像素包围盒，若存在任何 `> 1 px` 的重叠则直接报错退出。

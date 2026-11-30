@@ -17,12 +17,23 @@
 #   - sentences  : Sentence / trial count (training + evaluation data volume)
 #   - wer        : Word / character / phoneme / listener error rate
 #   - speed      : Communication rate (wpm / cpm, or "n/r" if not reported / offline)
+#
+# Evidence tier (2026-11-30, synced from the sister review repo's Table 1
+# grouping ruling; the paper's Fig. 1 keeps only the citable tiers):
+#   evidence_tier : peer (peer-reviewed journal article, or peer-reviewed
+#                   conference proceedings -- NeurIPS / Interspeech / ICLR /
+#                   UAI) | preprint (bioRxiv / medRxiv / arXiv) |
+#                   abstract (meeting abstract only) |
+#                   news (company / institutional announcement)
+#                   Drives the interactive HTML's Evidence tier filter chips
+#                   and Table 1's four participant groups (a participant sits
+#                   in the strongest tier reporting it).
 # ============================================================================
 
 metadata:
   title: "Speech, Typing, and Handwriting Neuroprostheses for People with Paralysis: Data Openness, Independent Reproduction, and Clinical Maturity"
   repository: "communication-neuroprostheses-timeline"
-  last_updated: "2026-11-27"
+  last_updated: "2026-11-30"
   update_cadence: "weekly"
   # Participant-domain metadata (participant_aliases) moved to
   # participants.yaml on 2026-11-27; render_timeline.py accepts either file.
@@ -32,6 +43,7 @@ studies:
     citation: "Willett et al., 2021"
     date: "2021-05-12"
     year_fraction: 2021.36
+    evidence_tier: peer
     lane: handwriting
     electrode: utah
     data_availability: open
@@ -52,6 +64,7 @@ studies:
     citation: "Moses et al., 2021"
     date: "2021-07-15"
     year_fraction: 2021.53
+    evidence_tier: peer
     lane: speech
     electrode: ecog
     data_availability: closed
@@ -71,6 +84,7 @@ studies:
     citation: "Metzger et al., 2022"
     date: "2022-11-23"
     year_fraction: 2022.89
+    evidence_tier: peer
     lane: speech
     electrode: ecog
     data_availability: on_request
@@ -91,6 +105,7 @@ studies:
     citation: "Metzger et al., 2023"
     date: "2023-08-31"
     year_fraction: 2023.66
+    evidence_tier: peer
     lane: speech
     electrode: ecog
     data_availability: on_request
@@ -111,6 +126,7 @@ studies:
     citation: "Willett et al., 2023"
     date: "2023-08-31"
     year_fraction: 2023.66
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: open
@@ -131,6 +147,7 @@ studies:
     citation: "Angrick et al., 2024"
     date: "2024-04-26"
     year_fraction: 2024.32
+    evidence_tier: peer
     lane: speech
     electrode: ecog
     data_availability: open
@@ -151,6 +168,7 @@ studies:
     citation: "Fan et al., 2023"
     date: "2023-12-01"
     year_fraction: 2023.92
+    evidence_tier: peer
     lane: handwriting
     electrode: utah
     data_availability: open
@@ -172,6 +190,7 @@ studies:
     citation: "Wandelt et al., 2024"
     date: "2024-05-13"
     year_fraction: 2024.37
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: open
@@ -192,6 +211,7 @@ studies:
     citation: "Silva et al., 2024b"
     date: "2024-05-20"
     year_fraction: 2024.38
+    evidence_tier: peer
     lane: speech
     electrode: ecog
     data_availability: on_request
@@ -211,6 +231,7 @@ studies:
     citation: "Card et al., 2024"
     date: "2024-08-15"
     year_fraction: 2024.62
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: open
@@ -232,6 +253,7 @@ studies:
     citation: "Feng et al., 2024"
     date: "2024-09-01"
     year_fraction: 2024.67
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: reanalysis
@@ -251,6 +273,7 @@ studies:
     citation: "Karpowicz et al., 2024"
     date: "2024-12-10"
     year_fraction: 2024.94
+    evidence_tier: peer
     lane: handwriting
     electrode: utah
     data_availability: reanalysis
@@ -270,6 +293,7 @@ studies:
     citation: "Littlejohn et al., 2025"
     date: "2025-03-31"
     year_fraction: 2025.25
+    evidence_tier: peer
     lane: speech
     electrode: ecog
     data_availability: on_request
@@ -290,6 +314,7 @@ studies:
     citation: "Wairagkar et al., 2025"
     date: "2025-06-12"
     year_fraction: 2025.44
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: open
@@ -310,6 +335,7 @@ studies:
     citation: "Xu et al., 2025"
     date: "2025-07-28"
     year_fraction: 2025.57
+    evidence_tier: peer
     lane: handwriting
     electrode: utah
     data_availability: on_request
@@ -329,6 +355,7 @@ studies:
     citation: "Kunz et al., 2025"
     date: "2025-08-21"
     year_fraction: 2025.64
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: open
@@ -349,6 +376,7 @@ studies:
     citation: "Li et al., 2025"
     date: "2025-10-15"
     year_fraction: 2025.79
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: reanalysis
@@ -368,6 +396,7 @@ studies:
     citation: "Feghhi et al., 2025"
     date: "2025-12-01"
     year_fraction: 2025.92
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: reanalysis
@@ -387,6 +416,7 @@ studies:
     citation: "Levin et al., 2026"
     date: "2026-01-15"
     year_fraction: 2026.04
+    evidence_tier: preprint
     lane: speech
     electrode: utah
     data_availability: preprint
@@ -406,6 +436,7 @@ studies:
     citation: "Levin et al., 2026"
     date: "2026-01-15"
     year_fraction: 2026.04
+    evidence_tier: preprint
     lane: handwriting
     electrode: utah
     data_availability: preprint
@@ -426,6 +457,7 @@ studies:
     citation: "Y. Zhang et al., 2025"
     date: "2025-11-21"
     year_fraction: 2025.89
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: reanalysis
@@ -445,6 +477,7 @@ studies:
     citation: "Nason-Tomaszewski et al., 2026"
     date: "2026-02-20"
     year_fraction: 2026.14
+    evidence_tier: preprint
     lane: speech
     electrode: utah
     data_availability: preprint
@@ -465,6 +498,7 @@ studies:
     citation: "Boccato et al., 2026"
     date: "2026-03-03"
     year_fraction: 2026.17
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: reanalysis
@@ -484,6 +518,7 @@ studies:
     citation: "Jude et al., 2026a"
     date: "2026-03-16"
     year_fraction: 2026.20
+    evidence_tier: peer
     lane: typing
     electrode: utah
     data_availability: open
@@ -504,6 +539,7 @@ studies:
     citation: "Jude et al., 2026b"
     date: "2026-04-28"
     year_fraction: 2026.32
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: open
@@ -525,6 +561,7 @@ studies:
     citation: "Yoon et al., 2026"
     date: "2026-06-02"
     year_fraction: 2026.42
+    evidence_tier: preprint
     lane: speech
     electrode: utah
     data_availability: preprint
@@ -545,6 +582,7 @@ studies:
     citation: "Card et al., 2026"
     date: "2026-06-14"
     year_fraction: 2026.45
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: closed
@@ -561,10 +599,15 @@ studies:
     participants: ["T15△"]
     doi: "10.1038/s41591-026-04414-6"
 
+  # 2026-11-30 tier update: graduated preprint -> peer (peer-reviewed venue;
+  # previously bioRxiv preprint + NeurIPS poster). The bioRxiv DOI stays
+  # until a proceedings/journal DOI is registered; 2026-12-08 = the
+  # proceedings publication date it was pre-dated to.
   - id: wairagkar2026
     citation: "Wairagkar et al., 2026"
     date: "2026-12-08"
     year_fraction: 2026.94
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: reanalysis
@@ -584,6 +627,7 @@ studies:
     citation: "Fogg et al., 2026"
     date: "2026-07-24"
     year_fraction: 2026.56
+    evidence_tier: preprint
     lane: speech
     electrode: utah
     data_availability: preprint
@@ -603,6 +647,7 @@ studies:
     citation: "Z. Zhang et al., 2026"
     date: "2026-03-18"
     year_fraction: 2026.21
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: reanalysis
@@ -622,6 +667,7 @@ studies:
     citation: "Brosler et al., 2026"
     date: "2026-09-14"
     year_fraction: 2026.70
+    evidence_tier: peer
     lane: speech
     electrode: ecog
     data_availability: on_request
@@ -641,6 +687,7 @@ studies:
     citation: "Paradromics, 2026.09.14"
     date: "2026-09-14"
     year_fraction: 2026.70
+    evidence_tier: news
     lane: speech
     electrode: microwire
     data_availability: closed
@@ -660,6 +707,7 @@ studies:
     citation: "Feghhi et al., 2026"
     date: "2026-10-01"
     year_fraction: 2026.75
+    evidence_tier: peer
     lane: speech
     electrode: utah
     data_availability: reanalysis
@@ -679,6 +727,7 @@ studies:
     citation: "Pouratian et al., 2026"
     date: "2026-10-23"
     year_fraction: 2026.81
+    evidence_tier: abstract
     lane: speech
     electrode: thin_film
     data_availability: closed
@@ -702,6 +751,7 @@ studies:
     citation: "Yang et al., 2026"
     date: "2026-11-05"
     year_fraction: 2026.85
+    evidence_tier: peer
     lane: handwriting
     electrode: utah
     data_availability: on_request
@@ -723,6 +773,7 @@ studies:
     citation: "Neuralink, 2026.01.28"
     date: "2026-01-28"
     year_fraction: 2026.08
+    evidence_tier: news
     lane: typing
     electrode: thin_film
     data_availability: closed
@@ -758,6 +809,7 @@ studies:
     citation: "StairMed & Fudan Univ., 2026.11.26"
     date: "2026-11-26"
     year_fraction: 2026.90
+    evidence_tier: news
     lane: speech
     electrode: thin_film
     data_availability: closed

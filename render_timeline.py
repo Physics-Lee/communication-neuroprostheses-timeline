@@ -119,6 +119,20 @@ OUTPUT_GLYPH = {
     "both": "\u2b1f/\u2b20",    # ⬟/⬠
 }
 
+# Evidence tiers (2026-11-30, synced from the sister review repo's Table 1
+# grouping ruling): every studies.yaml entry carries an `evidence_tier` stating
+# how the study's venue is citable. Peer-reviewed conference proceedings
+# (NeurIPS, Interspeech, ICLR, UAI) count as peer-reviewed papers; only
+# meeting abstracts go to the abstract tier; non-paper company /
+# institutional releases go to the news tier. Strongest first.
+EVIDENCE_TIERS = ("peer", "preprint", "abstract", "news")
+TIER_HEADERS = {
+    "peer": "Peer-reviewed papers",
+    "preprint": "Preprints",
+    "abstract": "Conference abstracts",
+    "news": "News reports",
+}
+
 
 def date_to_year_fraction(date_str: str) -> float:
     """Convert an ISO calendar date string into a decimal year fraction.
@@ -211,6 +225,11 @@ def load_participants(
        list of mappings, one per modality line (length must equal ``modality``);
        each entry's ``status`` is one of ``n_a``/``not_yet``/``promising``/
        ``hours`` and ``ref`` names an existing studies.yaml study id.
+
+    Each returned row also carries a derived ``tier``: the strongest
+    ``evidence_tier`` among the studies.yaml studies reporting the
+    participant (peer > preprint > abstract > news) -- the same rule as the
+    sister review repo's Table 1 four-group grouping.
     """
     doc = _load_yaml_or_json(participants_path)
     rows = doc.get("participants")
@@ -219,7 +238,9 @@ def load_participants(
 
     pid_suffix: dict[str, str] = {}
     pid_lane_order: dict[str, list[str]] = {}
+    pid_tier_rank: dict[str, int] = {}
     for rec in study_records:
+        tier_rank = EVIDENCE_TIERS.index(rec["evidence_tier"])
         for raw in rec["participants"]:
             uid = normalize_participant_id(raw, aliases)
             suffix = raw[-1]
@@ -229,6 +250,8 @@ def load_participants(
                 )
             if rec["lane"] not in pid_lane_order.setdefault(uid, []):
                 pid_lane_order[uid].append(rec["lane"])
+            if tier_rank < pid_tier_rank.get(uid, len(EVIDENCE_TIERS)):
+                pid_tier_rank[uid] = tier_rank
 
     known_study_ids = {rec["id"] for rec in study_records}
     seen = set()
@@ -290,6 +313,7 @@ def load_participants(
 
         out.append({
             "pid": pid,
+            "tier": EVIDENCE_TIERS[pid_tier_rank[pid]],
             "coined": bool(row.get("coined", False)),
             "speech": speech,
             "speech_note": str(row["speech_note"]) if row.get("speech_note") else "",
@@ -433,6 +457,13 @@ def load_studies(
         if mode not in ("online", "offline"):
             raise ValueError(f"{entry['id']}: invalid decoding_mode {mode!r}")
 
+        tier_k = entry.get("evidence_tier")
+        if tier_k not in EVIDENCE_TIERS:
+            raise ValueError(
+                f"{entry['id']}: invalid evidence_tier {tier_k!r} "
+                f"(expected one of {', '.join(EVIDENCE_TIERS)})"
+            )
+
         unique_pids = []
         for p in parts:
             uid = normalize_participant_id(p, aliases)
@@ -454,6 +485,7 @@ def load_studies(
             "citation": cit,
             "date": str(entry["date"]),
             "xm": xm,
+            "evidence_tier": tier_k,
             "name_line": name_line,
             "metric_line": metric_line,
             "descriptor": desc,
@@ -2282,6 +2314,12 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   .cohort-row.selected td:first-child { color: var(--accent); font-weight: 700;
                                         box-shadow: inset 3px 0 0 var(--accent); }
   .cohort-row.off { opacity: .25; }
+  /* Evidence-tier group headers (mirror the paper's Table 1 \midrule +
+     \multicolumn blocks): heavier rule above each block except the first. */
+  .cohort-group td { padding: 3px 10px 1px; border-bottom: none; }
+  .cohort-group em { color: var(--ink); font-weight: 600; }
+  .cohort-tbl tbody tr.cohort-group td { border-top: 1.5px solid var(--ink); padding-top: 8px; }
+  .cohort-tbl tbody tr:first-child.cohort-group td { border-top: none; padding-top: 1px; }
   .cohort-pid { font-weight: 650; color: var(--ink); }
   .cohort-sp { font-size: 11px; color: var(--muted); margin-left: 3px; }
   .cohort-tbl a { color: var(--accent); text-decoration: none; font-weight: 600; }
@@ -2403,7 +2441,9 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   <div id="cohortbox">
     <p class="cohort-sub">
       <b>Ch. (impl.)</b> = total implanted channels · <b>Ch. (dec.)</b> = channels fed into the communication decoder ·
-      <b>Interval</b> = symptom onset or diagnosis to implantation · <b>Home use</b> = independent daily use
+      <b>Interval</b> = symptom onset or diagnosis to implantation · <b>Home use</b> = independent daily use<br>
+      Rows are grouped by the strongest source type reporting each participant:
+      <b>peer-reviewed papers</b> · <b>preprints</b> · <b>conference abstracts</b> · <b>news reports</b>
     </p>
     <table class="cohort-tbl" aria-label="__COHORT_ARIA__">
       <thead>
@@ -2489,6 +2529,8 @@ const COLORS = { open:'#00A087', partial:'#c07f00', closed:'#cc3324', unknown:'#
 const AVAIL_LBL = { open:'open data', partial:'data on request', closed:'closed data',
                     unknown:'preprint', reanalysis:'reanalysis on open data' };
 const MODE_LBL = { online:'online', offline:'offline' };
+const TIER_LBL = { peer:'peer-reviewed', preprint:'preprint',
+                   abstract:'conference abstract', news:'company news' };
 const ELEC_LBL = { ecog:'ECoG', utah:'Utah array', thin_film:'thin-film', microwire:'microwire' };
 const TASK_LBL = { inner:'inner speech ◆', intended:'overt/mouthing/intended ◇', both:'inner ◆ + overt ◇' };
 const OUT_LBL = { voice:'brain-to-voice ⬟', text:'brain-to-text ⬠', both:'voice ⬟ + text ⬠' };
@@ -2527,10 +2569,18 @@ const DIMS = {
   electrode: ['ecog','utah','thin_film','microwire'],
   speech_ability: ['intact','paralysis'],
   task_instruction: ['inner','intended'],
+  evidence_tier: ['peer','preprint','abstract','news'],
   lane: ['speech','typing','handwriting'],
 };
 const STAR_STUDY_IDS = new Set(['card2024', 'jude2026a']);
+// Filter state. The company-news tier starts OFF (2026-11-30 sync of the
+// paper repo's Figure 1 ruling) so the timeline opens on the citable-tiers
+// view -- peer-reviewed / preprint / conference abstract, 34 cards, 18
+// plotted participants -- matching the paper's Fig. 1 exactly; the three
+// announcements stay in the census as dimmed ghosts and return when the
+// Evidence tier "company news" chip is toggled on.
 const sel = {}; for (const d in DIMS) sel[d] = new Set(DIMS[d]);
+sel.evidence_tier.delete('news');
 const ALL_DATES = STUDIES.map(r => r.date).sort();
 const MIN_DATE = ALL_DATES[0] || '2021-01-01';
 const MAX_DATE = ALL_DATES[ALL_DATES.length - 1] || '2026-12-31';
@@ -2541,6 +2591,7 @@ function matches(rec){
   if (!sel.data_availability.has(rec.opn)) return false;
   if (!sel.decoding_mode.has(rec.decoding_mode)) return false;
   if (!sel.electrode.has(rec.electrode)) return false;
+  if (!sel.evidence_tier.has(rec.evidence_tier)) return false;
   if (!sel.lane.has(rec.lane)) return false;
   const dsel = sel.decoded_output;
   if (rec.decoded_output === 'both' ? dsel.size === 0 : !dsel.has(rec.decoded_output)) return false;
@@ -2732,7 +2783,7 @@ function cardHtml(rec){
     <div class="sc-head"><span class="sc-dot" style="background:${COLORS[rec.opn]}"></span>
       <span class="sc-title">${esc(rec.citation)}</span>${pinBadge}
       <span class="sc-glyph">${SHAPE_GLYPH[rec.shape]} ${ELEC_LBL[rec.electrode]}</span></div>
-    <div class="sc-date">${esc(rec.date)} · ${LANE_LBL[rec.lane]} lane · ${AVAIL_LBL[rec.opn]} · ${MODE_LBL[rec.decoding_mode]}</div>
+    <div class="sc-date">${esc(rec.date)} · ${LANE_LBL[rec.lane]} lane · ${AVAIL_LBL[rec.opn]} · ${MODE_LBL[rec.decoding_mode]} · ${TIER_LBL[rec.evidence_tier]}</div>
     <div class="sc-desc">${esc(rec.descriptor)}</div>
     <div class="sc-grid">
       <div class="sc-cell"><div class="k">Vocabulary</div><div class="v">${esc(m.vocab_size || 'n/r')}</div></div>
@@ -2945,6 +2996,11 @@ const GROUPS = [
     {v:'closed', label:'closed', color:COLORS.closed},
     {v:'unknown', label:'preprint', color:COLORS.unknown},
     {v:'reanalysis', label:'reanalysis', color:COLORS.reanalysis}]},
+  {dim:'evidence_tier', title:'Evidence tier', opts:[
+    {v:'peer', label:'peer-reviewed'},
+    {v:'preprint', label:'preprint'},
+    {v:'abstract', label:'conference abstract'},
+    {v:'news', label:'company news'}]},
   {dim:'decoding_mode', title:'Decoding mode', opts:[
     {v:'online', label:'online', glyph:'●'},
     {v:'offline', label:'offline', glyph:'○'}]},
@@ -3054,6 +3110,7 @@ document.querySelectorAll('#modebar button').forEach(b =>
   }));
 document.getElementById('reset').addEventListener('click', () => {
   for (const d in DIMS) sel[d] = new Set(DIMS[d]);
+  sel.evidence_tier.delete('news');   // reset returns to the Fig. 1 citable-tiers default
   searchStr = ''; document.getElementById('search').value = '';
   selectedPid = null;
   pinnedOnly = false;
@@ -3278,36 +3335,53 @@ def _cohort_home_entry_html(home: dict[str, Any],
 
 def _cohort_rows_html(cohort_rows: list[dict[str, Any]],
                       study_records: list[dict[str, Any]]) -> str:
-    """Emit the interactive HTML Table 1 <tr> rows from participants.yaml data."""
+    """Emit the interactive HTML Table 1 <tr> rows from participants.yaml data.
+
+    Rows are grouped into the four evidence-tier blocks -- Peer-reviewed papers,
+    Preprints, Conference abstracts, News reports -- with one
+    ``<tr class="cohort-group">`` header per non-empty block (a participant
+    sits in the strongest tier reporting it). Within a block the
+    participants.yaml order is kept (stable sort), mirroring the sister
+    review repo's generated ``table1_cohort.tex`` row for row.
+    """
     import html as html_lib
     rec_by_id = {rec["id"]: rec for rec in study_records}
+    ordered = sorted(cohort_rows, key=lambda r: EVIDENCE_TIERS.index(r["tier"]))
     trs = []
-    for row in cohort_rows:
-        pid = row["pid"]
-        if row["speech"] == "natural":
-            suffix, tip = "\u25b2", "Can speak naturally"
-        else:
-            suffix = "\u25b3"
-            tip = (f"Vocal paralysis ({row['speech_note']})"
-                   if row["speech_note"] else "Vocal paralysis")
-        home_html = "<br>".join(
-            _cohort_home_entry_html(h, rec_by_id) for h in row["home_use"]
-        )
+    for tier in EVIDENCE_TIERS:
+        members = [row for row in ordered if row["tier"] == tier]
+        if not members:
+            continue
+        header = TIER_HEADERS[tier]
         trs.append(
-            f'        <tr class="cohort-row" data-pid="{html_lib.escape(pid)}">\n'
-            f'          <td class="cohort-pid">{html_lib.escape(pid)}'
-            f'<span class="cohort-sp" title="{html_lib.escape(tip, quote=True)}">{suffix}</span></td>\n'
-            f'          <td>{html_lib.escape(row["institute"])}</td>'
-            f'<td>{html_lib.escape(row["etiology"])}</td>'
-            f'<td>{html_lib.escape(row["electrode_display"])}</td>'
-            f'<td>{_cohort_cell(row["ch_impl"])}</td>'
-            f'<td>{_cohort_cell(row["ch_dec"])}</td>'
-            f'<td>{_cohort_cell(row["side"])}</td>\n'
-            f'          <td>{_cohort_cell(row["modality"])}</td>'
-            f'<td>{_cohort_cell(row["interval"])}</td>'
-            f'<td>{_cohort_cell(row["implanted"])}</td>'
-            f'<td>{home_html}</td>\n'
-            f'        </tr>')
+            f'        <tr class="cohort-group"><td colspan="11">'
+            f'<em>{html_lib.escape(header)} ({len(members)})</em></td></tr>')
+        for row in members:
+            pid = row["pid"]
+            if row["speech"] == "natural":
+                suffix, tip = "\u25b2", "Can speak naturally"
+            else:
+                suffix = "\u25b3"
+                tip = (f"Vocal paralysis ({row['speech_note']})"
+                       if row["speech_note"] else "Vocal paralysis")
+            home_html = "<br>".join(
+                _cohort_home_entry_html(h, rec_by_id) for h in row["home_use"]
+            )
+            trs.append(
+                f'        <tr class="cohort-row" data-pid="{html_lib.escape(pid)}">\n'
+                f'          <td class="cohort-pid">{html_lib.escape(pid)}'
+                f'<span class="cohort-sp" title="{html_lib.escape(tip, quote=True)}">{suffix}</span></td>\n'
+                f'          <td>{html_lib.escape(row["institute"])}</td>'
+                f'<td>{html_lib.escape(row["etiology"])}</td>'
+                f'<td>{html_lib.escape(row["electrode_display"])}</td>'
+                f'<td>{_cohort_cell(row["ch_impl"])}</td>'
+                f'<td>{_cohort_cell(row["ch_dec"])}</td>'
+                f'<td>{_cohort_cell(row["side"])}</td>\n'
+                f'          <td>{_cohort_cell(row["modality"])}</td>'
+                f'<td>{_cohort_cell(row["interval"])}</td>'
+                f'<td>{_cohort_cell(row["implanted"])}</td>'
+                f'<td>{home_html}</td>\n'
+                f'        </tr>')
     return "\n".join(trs)
 
 
@@ -3342,7 +3416,10 @@ def _cohort_aria_label(cohort_rows: list[dict[str, Any]]) -> str:
     n = len(cohort_rows)
     word = _COHORT_NUM_WORDS.get(n, str(n))
     return (f"Table 1: The {word} participants of the "
-            f"communication-neuroprosthesis literature and company reports")
+            f"communication-neuroprosthesis literature and company reports, "
+            f"grouped by the strongest source type reporting each participant: "
+            f"peer-reviewed papers, preprints, conference abstracts, and news "
+            f"reports")
 
 
 def _cohort_footnote_html(cohort_rows: list[dict[str, Any]]) -> str:
