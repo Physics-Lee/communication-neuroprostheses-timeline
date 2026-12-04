@@ -31,8 +31,10 @@
 #   interval          : symptom onset or diagnosis to implantation
 #                       (display string)
 #   implanted         : implantation date "YYYY-MM" or upper bound "<YYYY-MM"
-#   home_use          : one spanning line -> status: n_a | not_yet | promising
-#                       | hours (+ ref: studies.yaml study id, validated);
+#   home_use          : one spanning line -> status: n_a | n_r | not_yet
+#                       | promising | hours (+ ref: studies.yaml study id,
+#                       validated; n_r = home-use status not reported ->
+#                       italic n/r + cite);
 #                       or one line per modality line -> list of such mappings
 #                       (length must equal modality; e.g. T17: speech Not yet,
 #                       typing Promising)
@@ -313,7 +315,9 @@ participants:
     modality: [typing]
     interval: "n/r"
     implanted: "<2025-07"     # upper bound; estimated from a six-month follow-up post
-    home_use: {status: n_a}
+    # Company update claims everyday computer use but reports no independent
+    # home-use assessment -> not reported, anchored to the news study.
+    home_use: {status: n_r, ref: neuralink2026_p7}
   # ---- Paradromics Connect-One ----
   - pid: C1
     coined: true

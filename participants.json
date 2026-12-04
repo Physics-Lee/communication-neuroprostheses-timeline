@@ -399,7 +399,8 @@
       "interval": "n/r",
       "implanted": "<2025-07",
       "home_use": {
-        "status": "n_a"
+        "status": "n_r",
+        "ref": "neuralink2026_p7"
       }
     },
     {

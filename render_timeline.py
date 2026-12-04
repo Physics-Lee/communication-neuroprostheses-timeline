@@ -223,8 +223,9 @@ def load_participants(
        the implant lines; B1 carries ``[speech, speech]`` for two implants).
     5. ``home_use`` is either a single mapping (one spanning cell line) or a
        list of mappings, one per modality line (length must equal ``modality``);
-       each entry's ``status`` is one of ``n_a``/``not_yet``/``promising``/
-       ``hours`` and ``ref`` names an existing studies.yaml study id.
+       each entry's ``status`` is one of ``n_a``/``n_r``/``not_yet``/
+       ``promising``/``hours`` and ``ref`` names an existing studies.yaml
+       study id (``n_r`` = home-use status not reported -> italic n/r + cite).
 
     Each returned row also carries a derived ``tier``: the strongest
     ``evidence_tier`` among the studies.yaml studies reporting the
@@ -299,7 +300,7 @@ def load_participants(
         for h in homes:
             if not isinstance(h, dict) or "status" not in h:
                 raise ValueError(f"participants.yaml {pid}: each home_use entry needs 'status'")
-            if h["status"] not in ("n_a", "not_yet", "promising", "hours"):
+            if h["status"] not in ("n_a", "n_r", "not_yet", "promising", "hours"):
                 raise ValueError(f"participants.yaml {pid}: invalid home_use.status {h['status']!r}")
             ref = h.get("ref")
             if ref is not None and ref not in known_study_ids:
@@ -3312,7 +3313,7 @@ def _cohort_cell(value: Any) -> str:
 
 def _cohort_home_entry_html(home: dict[str, Any],
                             rec_by_id: dict[str, dict[str, Any]]) -> str:
-    """One Home-use cell line: n/a / Not yet / Promising / hours citation."""
+    """One Home-use cell line: n/a / n/r / Not yet / Promising / hours citation."""
     status = home["status"]
     if status == "n_a":
         return "n/a"
@@ -3320,6 +3321,11 @@ def _cohort_home_entry_html(home: dict[str, Any],
         return ('<span class="nyet-badge" title="Performance has not reached the '
                 'Promising criteria; home use not yet feasible">Not yet</span>')
     rec = rec_by_id[home["ref"]]
+    if status == "n_r":
+        # Home-use status not reported; the citation anchors the source that
+        # lacks the report (mirrors the sister repo's italic n/r + \\cite).
+        return ('<span class="nr">n/r</span> '
+                + _cohort_link_html(rec, f"{rec['citation']} \u2197"))
     if status == "promising":
         # English-decoded studies are judged on the WER criterion; the Chinese
         # dual-target trial (F1) on the CER criterion (see participants.yaml
