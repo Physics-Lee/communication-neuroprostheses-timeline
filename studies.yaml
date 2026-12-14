@@ -97,7 +97,6 @@ studies:
       sentences: "150 sentences + code-word trials"
       wer: "WER 10.5%"
       speed: "29.4 cpm"
-    card_show_speed: false
     participants: ["B1△"]
     doi: "10.1038/s41467-022-33611-3"
 
@@ -112,13 +111,12 @@ studies:
     decoding_mode: online
     task_instruction: intended
     decoded_output: both
-    descriptor: "78 wpm + avatar"
+    descriptor: "avatar"
     metrics:
       vocab_size: "vocab 1,024"
       sentences: "9,755 sentences"
       wer: "WER 25.5%"
       speed: "78 wpm"
-    card_show_speed: false
     participants: ["B3△"]
     doi: "10.1038/s41586-023-06443-4"
 
@@ -181,7 +179,6 @@ studies:
       sentences: "1,315 sentences"
       wer: "WER 4.0%"
       speed: "73.2 cpm"
-    card_show_speed: false
     participants: ["T5▲"]
     doi: "10.52202/075280-1831"
     data_doi: "10.5061/dryad.hqbzkh1p6"
@@ -244,7 +241,6 @@ studies:
       sentences: "9,498 sentences"
       wer: "WER 4.9%"
       speed: "31.6 wpm"
-    card_show_speed: false
     participants: ["T15△"]
     doi: "10.1056/NEJMoa2314132"
     data_doi: "10.5061/dryad.dncjsxm85"
@@ -306,7 +302,6 @@ studies:
       sentences: "9,904 sentences"
       wer: "listener WER 58.8%"
       speed: "47.5 wpm"
-    card_show_speed: false
     participants: ["B3△"]
     doi: "10.1038/s41593-025-01905-6"
 
@@ -484,13 +479,12 @@ studies:
     decoding_mode: online
     task_instruction: intended
     decoded_output: text
-    descriptor: "Q&A 27.7 wpm"
+    descriptor: "Q&A"
     metrics:
       vocab_size: "vocab 125k"
       sentences: "11,274 sentences + Q&A blocks"
       wer: "WER 35.2%"
       speed: "27.7 wpm"
-    card_show_speed: false
     participants: ["T16△"]
     doi: "10.64898/2026.02.19.26346583"
 
@@ -552,7 +546,6 @@ studies:
       sentences: "3,674 sentences"
       wer: "WER 66.5%"
       speed: "45-60 wpm"
-    card_show_speed: false
     participants: ["T17△"]
     doi: "10.1016/j.celrep.2026.117162"
     data_doi: "10.5061/dryad.vq83bk481"
@@ -574,7 +567,6 @@ studies:
       sentences: "T12 online blocks + T12/T15/T16 corpora"
       wer: "WER 33.7→26.0%"
       speed: "65.4 wpm"
-    card_show_speed: false
     participants: ["T12△"]
     doi: "10.64898/2026.06.02.729705"
 
@@ -595,7 +587,6 @@ studies:
       sentences: "260,424 sentences"
       wer: "WER 0.8-3.5%"
       speed: "56 wpm"
-    card_show_speed: false
     participants: ["T15△"]
     doi: "10.1038/s41591-026-04414-6"
 
@@ -816,11 +807,11 @@ studies:
     decoding_mode: online
     task_instruction: intended
     decoded_output: text
-    descriptor: "wireless dual-target Mandarin BCI"
+    descriptor: "Mandarin BCI"
     metrics:
       vocab_size: "vocab > daily Chinese"
       sentences: "n/r"
-      wer: "CER <5% voiced / <10% silent"
+      wer: "CER <5%/10% (voiced/silent)"
       speed: "80/110 cpm"
     participants: ["F1△"]
     url: "https://mp.weixin.qq.com/s/TudsuvgpYSUXT99xNLXEFQ"

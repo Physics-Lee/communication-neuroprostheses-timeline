@@ -47,14 +47,15 @@ LANE_SPEECH, LANE_TYPE, LANE_HAND = "speech", "typing", "handwriting"
 
 # Study-card & legend typography (pt). CARD_FS* also feed the interactive
 # HTML card renderer via __CARD_FS*__ template placeholders. FS2 (the metric
-# line) sets the card width, so its ceiling is set by row capacity and the
-# right-edge shift buffer (X1_MARGIN): on the 31.0 x 22.0 in canvas with the
-# stretched rows (speech 7+6, handwriting 2+1), 13.0/10.4 packs from
-# X1_MARGIN >= 2.5 (shipped 2.6 leaves weekly-growth slack); 13.6/10.9
+# lines) sets the card width, so its ceiling is set by row capacity and the
+# right-edge shift buffer (X1_MARGIN): on the 31.0 x 22.5 in canvas with the
+# stretched rows (speech 7+6, handwriting 2+1) and the metric text split over
+# two lines (perf / vocab+cohort), 13.0/10.4 packs from
+# X1_MARGIN >= 2.5 (shipped 2.75 leaves weekly-growth slack); 13.6/10.9
 # needs >= 2.9. All canvas annotation fonts below scale with the figure
 # width so the fit-to-width HTML keeps its perceived size.
 CARD_FS1 = 13.0     # card line 1: citation + task-instruction glyph (bold)
-CARD_FS2 = 10.4     # card line 2: descriptor + decoded-output glyph + metrics
+CARD_FS2 = 10.4     # card metric lines: descriptor + glyph + speed/WER, then vocab + cohort
 LEG_FS = 10.3       # six legend boxes: entry labels
 LEG_TITLE_FS = 10.8 # six legend boxes: box titles
 # Timeline-canvas annotation sizes (pt), shared by the static figure and the
@@ -62,11 +63,23 @@ LEG_TITLE_FS = 10.8 # six legend boxes: box titles
 YEAR_FS = 11.5      # year tick labels on the time axis
 LANE_FS = 13.2      # bold lane names left of each track
 LANE_TOTAL_FS = 11.5  # bold blue "n = ... unique participants" per lane
+LANE_TOTAL_DY = 0.52  # its top edge sits this far below the lane track, under the
+                      # lane name (static: va="top"; HTML: baseline = this + ascent)
 NOTE_FS = 9.4       # italic blue total-participants footnote (bottom right)
-X1_MARGIN = 2.75    # right-edge slack in years beyond the latest marker (x1);
-                    # raise it when late-timeline cards can no longer pack
-                    # (2.6 packs the full set but not every HTML filter subset;
-                    # 2.75 clears the tightest single-chip subset).
+X1_MARGIN = 1.80    # right-edge slack in years beyond the latest marker (x1);
+                    # raise it when late-timeline cards can no longer pack.
+                    # Verified 2026-12-14 (shortened StairMed & Fudan card +
+                    # tier-2 least-shift row choice): the full set and every
+                    # HTML filter view still pack down to ~1.45; 1.80 absorbs
+                    # six more late-2026 cards, 1.60 only three.
+# Tier-2 row choice of layout(): when no row takes a card within 0.45 yr of
+# its date, the card goes to the row with the smallest
+#     rightward shift + PACK_ROW_PENALTY * row distance
+# instead of simply the nearest row, so the latest cards stop hanging far
+# right when an outer row fits them much closer to their date. A card moves
+# one row farther out only if that buys at least this much less shift.
+# Mirrored verbatim by the HTML edition's JS computeLayout().
+PACK_ROW_PENALTY = 0.10
 
 # Starred-study criterion (2026-11-12 round; printed in-figure since
 # 2026-11-13): \u2605 prefixes the citation of every study satisfying ALL of
@@ -443,13 +456,14 @@ def load_studies(
             vocab_s = str(m_obj["vocab_size"]).strip()
             wer_s = str(m_obj["wer"]).strip()
             speed_s = str(m_obj["speed"]).strip()
-            show_speed = entry.get("card_show_speed", speed_s.lower() != "n/r")
-            fields = ([speed_s] if show_speed else []) + [wer_s, vocab_s]
-            metrics_str = ", ".join(fields)
+            perf_fields = ([speed_s] if speed_s.lower() != "n/r" else []) + [wer_s]
+            metric_line = (
+                f"{desc} {out_glyph}{sep}{', '.join(perf_fields)}\n"
+                f"{vocab_s} (n={n_count}, {part_str})"
+            )
         else:
             metrics_str = str(m_obj).strip()
-
-        metric_line = f"{desc} {out_glyph}{sep}{metrics_str} (n={n_count}, {part_str})"
+            metric_line = f"{desc} {out_glyph}{sep}{metrics_str} (n={n_count}, {part_str})"
 
         lane = entry["lane"]
         if lane not in lane_sets:
@@ -627,7 +641,7 @@ def render_timeline(
     )
     counts_summary["cohort_rows"] = cohort_rows
 
-    # Gate 1: every card carries a pentagon on the metric line and none on line 1;
+    # Gate 1: every card carries a pentagon on the metric block and none on line 1;
     # every "listener" card is voice-marked.
     _metrics = [it[4] for it in items]
     assert all(("\u2b1f" in t) or ("\u2b20" in t) for t in _metrics)
@@ -648,43 +662,56 @@ def render_timeline(
         "reanalysis": OPEN_C["R"],
     }
 
-    # Vertical layout is stretched (fig height 22.0 in for a 36.52-unit y-span,
-    # same pt/unit ratio as the classic 19.2-in/31.87-unit figure) so the
-    # legend-to-speech and speech-to-typing gaps grow and the speech lane
-    # gains rows (7 above + 6 below) without compacting the row pitch -- this
-    # is what buys headroom for CARD_FS2. The 31.0-in width restores the
-    # original 1.41 aspect; x1 keeps X1_MARGIN of shift buffer past the last
+    # Vertical layout is stretched (fig height 22.5 in for a 37.10-unit y-span)
+    # so the speech lane keeps its 7-above/6-below row pitch while every card
+    # carries a two-line metric block; the typing and handwriting tracks sit
+    # 0.45/0.53 units lower than the pre-split layout so the three lanes'
+    # label bands clear each other, and the year axis drops below the
+    # handwriting cards. x1 keeps X1_MARGIN of shift buffer past the last
     # marker (late cards such as Pouratian 2026 pack into it) with a floor of
     # vis_end + 1.20 so the buffer never collapses as the axis grows.
-    Y0, Y1 = -4.62, 31.90
-    fig, ax = plt.subplots(figsize=(31.0, 22.0))
+    Y0, Y1 = -5.00, 32.10
+    fig, ax = plt.subplots(figsize=(31.0, 22.5))
     max_xm = max(it[1] for it in items)
     max_yr_tick = max(2028, int(max_xm) + 2)
     vis_end = max(2027.10, (max_yr_tick - 1) + 0.10)
     x0 = 2020.85
+    # The drawn time axis -- year axis, lane tracks, footer note -- starts
+    # exactly on the 2021 tick; x0 only reserves the strip left of it that
+    # holds the lane names.
+    axis_x0 = 2021.0
     x1 = max(vis_end + 1.20, max_xm + X1_MARGIN)
     ax.set_xlim(x0, x1)
     ax.set_ylim(Y0, Y1)
     ax.axis("off")
 
-    yax = -2.94
-    ax.plot([x0, vis_end], [yax, yax], color="#3a3a3a", lw=1.2, zorder=3)
-    for yr in range(2021, max_yr_tick):
-        ax.plot([yr, yr], [yax, yax - 0.15], color="#3a3a3a", lw=1.2, zorder=3)
-        ax.text(yr, -3.57, str(yr), ha="center", va="center",
-                fontsize=YEAR_FS, color="#3a3a3a")
+    yax = -3.50
+    # Year axis: starts exactly on the 2021 tick. The dark segment covers the
+    # whole dated years (2021 through the last full year before vis_end); a
+    # light-gray "runway" then runs to axis_end so the line reaches the packed
+    # cards' right edge (the shift buffer). Runway ticks/labels are light gray
+    # to mark undated space.
+    axis_end = x1 - 0.15
+    axis_dark_end = float(int(vis_end))
+    ax.plot([axis_x0, axis_dark_end], [yax, yax], color="#3a3a3a", lw=1.2, zorder=3)
+    ax.plot([axis_dark_end, axis_end], [yax, yax], color="#b8b8b8", lw=1.2, zorder=3)
+    for yr in range(int(axis_x0), int(axis_end) + 1):
+        c = "#3a3a3a" if yr <= axis_dark_end else "#9aa3af"
+        ax.plot([yr, yr], [yax, yax - 0.15], color=c, lw=1.2, zorder=3)
+        ax.text(yr, -4.13, str(yr), ha="center", va="center",
+                fontsize=YEAR_FS, color=c)
 
-    TRACKS = {LANE_SPEECH: 18.28, LANE_TYPE: 6.20, LANE_HAND: -0.32}
+    TRACKS = {LANE_SPEECH: 18.28, LANE_TYPE: 5.75, LANE_HAND: -0.85}
     for lane, ty in TRACKS.items():
-        ax.hlines(ty, x0, x1, color="#d3d3d3", lw=1.3, zorder=1)
+        ax.hlines(ty, axis_x0, x1, color="#d3d3d3", lw=1.3, zorder=1)
         ax.text(x0 - 0.18, ty, lane.capitalize(), ha="right", va="center",
                 fontsize=LANE_FS, fontweight="bold", color="#404040")
 
     ROWS = {
         LANE_SPEECH: {"above": [19.83, 21.33, 22.83, 24.33, 25.83, 27.33, 28.83],
                       "below": [16.87, 15.42, 13.97, 12.52, 11.07, 9.62]},
-        LANE_TYPE:   {"above": [7.60],       "below": [4.80]},
-        LANE_HAND:   {"above": [0.82, 2.35], "below": [-1.46]},
+        LANE_TYPE:   {"above": [7.15],       "below": [4.35]},
+        LANE_HAND:   {"above": [0.29, 1.82], "below": [-1.99]},
     }
     GAP, PADX_L, PADX_R, MAXSHIFT = 0.13, x0 + 0.15, x1 - 0.12, 2.05
 
@@ -800,18 +827,33 @@ def render_timeline(
             got = None
             sides = ((SIDE[i],) if lane == LANE_SPEECH
                      else (SIDE[i], "above" if SIDE[i] == "below" else "below"))
-            for cap in (0.45, MAXSHIFT):
-                for s in sides:
-                    for y in ROWS[lane][s]:
-                        cx = pack(placed[lane][y], xm, hws[i], cap)
-                        if cx is not None and not (
-                                y == TOP_ROW and cx - hws[i] < LEG_X_END):
-                            got = (cx, y, s)
-                            break
-                    if got:
+            # Tier 1: the nearest row that takes the card within 0.45 yr of
+            # its date (preferred side first, then the opposite side).
+            for s in sides:
+                for y in ROWS[lane][s]:
+                    cx = pack(placed[lane][y], xm, hws[i], 0.45)
+                    if cx is not None and not (
+                            y == TOP_ROW and cx - hws[i] < LEG_X_END):
+                        got = (cx, y, s)
                         break
                 if got:
                     break
+            # Tier 2: no such row -> on the first side that still fits the
+            # card at all, the row with the smallest cost (ties: nearest row).
+            if got is None:
+                for s in sides:
+                    best = None
+                    for row_i, y in enumerate(ROWS[lane][s]):
+                        cx = pack(placed[lane][y], xm, hws[i], MAXSHIFT)
+                        if cx is None or (
+                                y == TOP_ROW and cx - hws[i] < LEG_X_END):
+                            continue
+                        cost = cx - xm + PACK_ROW_PENALTY * row_i
+                        if best is None or cost < best[0] - 1e-9:
+                            best = (cost, cx, y)
+                    if best is not None:
+                        got = (best[1], best[2], s)
+                        break
             assert got is not None, (
                 f"Could not pack card {name!r}; increase x1 or add a label row in ROWS."
             )
@@ -891,8 +933,8 @@ def render_timeline(
             else:
                 leads.append(ax.plot([xm, cx], [y_start, y],
                                      color="#b8b8b8", lw=0.8, zorder=2)[0])
-            name_dy, met_dy = ((0.59, 0.22) if side == "above"
-                               else (-0.22, -0.59))
+            name_dy, met_dy = ((0.88, 0.30) if side == "above"
+                               else (-0.30, -0.88))
             texts.append(ax.text(cx, y + name_dy, name, ha="center",
                                  va="center", fontsize=CARD_FS1,
                                  fontweight="bold", color="#1a1a1a", zorder=5))
@@ -901,8 +943,10 @@ def render_timeline(
                                  zorder=5))
         return leads, texts
 
-    # Pass 1: estimated widths -> Pass 2: measured renderer widths
-    hws = [0.5 * 0.032 * max(len(n), len(m)) * 15.5 / 27.0 + 0.07
+    # Pass 1: estimated widths -> Pass 2: measured renderer widths. The
+    # estimate keys off the longest single line (name, metric line A or B).
+    hws = [0.5 * 0.032 * max([len(n)] + [len(p) for p in m.split("\n")])
+           * 15.5 / 27.0 + 0.07
            for (n, _, _, _, m, _, _) in items]
     out1 = layout(hws)
     resolve_marks(out1)
@@ -916,7 +960,9 @@ def render_timeline(
                   texts[2 * i + 1].get_window_extent(renderer).width)
         p0 = inv.transform((0, 0))
         p1 = inv.transform((wpx, 0))
-        h_true[i] = abs(p1[0] - p0[0]) / 2.0 + 0.06
+        # Rounded to the 5-decimal value shipped to the HTML edition
+        # (``rec["hw"]``) so the JS packer and this layout see identical widths.
+        h_true[i] = round(abs(p1[0] - p0[0]) / 2.0 + 0.06, 5)
     for a in leads + texts:
         a.remove()
     out = layout(h_true)
@@ -1006,13 +1052,15 @@ def render_timeline(
                      edgecolor="#cccccc", borderpad=0.7, labelspacing=0.45)
 
     # Starred-study criterion key, bottom-left footer note
-    ax.text(x0, -4.21, STAR_NOTE,
+    ax.text(axis_x0, -4.62, STAR_NOTE,
             ha="left", va="center", fontsize=NOTE_FS, color="#1a1a1a",
             zorder=5)
 
     LANE_TOTALS = counts_summary["lane_totals"]
+    # Per-lane totals sit under the lane name at the left edge (moved from the
+    # track's right end so the tracks no longer need label overhang there).
     for lane, ty in TRACKS.items():
-        ax.text(x1 - 0.03, ty - 0.18, LANE_TOTALS[lane], ha="right",
+        ax.text(x0 - 0.18, ty - LANE_TOTAL_DY, LANE_TOTALS[lane], ha="right",
                 va="top", fontsize=LANE_TOTAL_FS, fontweight="bold",
                 color="#3C5488", zorder=5)
 
@@ -1066,6 +1114,9 @@ def render_timeline(
         "y1": Y1,
         "yax": yax,
         "vis_end": vis_end,
+        "axis_x0": axis_x0,
+        "axis_dark_end": axis_dark_end,
+        "axis_end": axis_end,
         "max_yr_tick": max_yr_tick,
         "tracks": TRACKS,
         "rows": ROWS,
@@ -2010,19 +2061,25 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
 
     s.append(f'<rect x="0" y="0" width="{geom["sx1"] + 8:.0f}" height="{geom["sy1"] + 8:.0f}" fill="#ffffff"/>')
 
-    # Year axis
-    s.append(f'<line x1="{X(geom["x0"]):.1f}" y1="{Y(geom["yax"]):.1f}" '
-             f'x2="{X(geom["vis_end"]):.1f}" y2="{Y(geom["yax"]):.1f}" stroke="#9aa3af" stroke-width="{SW(1.2)}"/>')
-    for yr in range(2021, geom["max_yr_tick"]):
+    # Year axis: starts exactly on the 2021 tick; dark through the last full
+    # dated year, then a light-gray runway to axis_end
+    ax0, ax_dark, ax_end = geom["axis_x0"], geom["axis_dark_end"], geom["axis_end"]
+    s.append(f'<line x1="{X(ax0):.1f}" y1="{Y(geom["yax"]):.1f}" '
+             f'x2="{X(ax_dark):.1f}" y2="{Y(geom["yax"]):.1f}" stroke="#6b7280" stroke-width="{SW(1.2)}"/>')
+    s.append(f'<line x1="{X(ax_dark):.1f}" y1="{Y(geom["yax"]):.1f}" '
+             f'x2="{X(ax_end):.1f}" y2="{Y(geom["yax"]):.1f}" stroke="#c3c9d1" stroke-width="{SW(1.2)}"/>')
+    for yr in range(int(ax0), int(ax_end) + 1):
+        runway = yr > ax_dark
         s.append(f'<line x1="{X(yr):.1f}" y1="{Y(geom["yax"]):.1f}" '
-                 f'x2="{X(yr):.1f}" y2="{Y(geom["yax"] - 0.15):.1f}" stroke="#9aa3af" stroke-width="{SW(1.2)}"/>')
-        s.append(f'<text x="{X(yr):.1f}" y="{Y(-3.57):.1f}" font-size="{YEAR_FS * PT:.1f}" fill="#6b7280" '
+                 f'x2="{X(yr):.1f}" y2="{Y(geom["yax"] - 0.15):.1f}" '
+                 f'stroke="{"#c3c9d1" if runway else "#6b7280"}" stroke-width="{SW(1.2)}"/>')
+        s.append(f'<text x="{X(yr):.1f}" y="{Y(-4.13):.1f}" font-size="{YEAR_FS * PT:.1f}" fill="{"#9aa3af" if runway else "#6b7280"}" '
                  f'text-anchor="middle" dominant-baseline="central">{yr}</text>')
 
     # Lane tracks
     lane_label = {"speech": "Speech", "typing": "Typing", "handwriting": "Handwriting"}
     for lane, ty in geom["tracks"].items():
-        s.append(f'<line x1="{X(geom["x0"]):.1f}" y1="{Y(ty):.1f}" x2="{X(geom["x1"] + 0.6):.1f}" '
+        s.append(f'<line x1="{X(geom["axis_x0"]):.1f}" y1="{Y(ty):.1f}" x2="{X(geom["x1"]):.1f}" '
                  f'y2="{Y(ty):.1f}" stroke="#e2e6ec" stroke-width="{SW(1.6)}"/>')
         s.append(f'<text x="{X(geom["x0"] - 0.18):.1f}" y="{Y(ty):.1f}" font-size="{LANE_FS * PT:.1f}" '
                  f'font-weight="bold" fill="#4b5563" text-anchor="end" dominant-baseline="central">'
@@ -2118,11 +2175,14 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
     # the static figure's footer text)
     _star_note_svg = (STAR_NOTE.replace("&", "&amp;")
                       .replace("<", "&lt;").replace(">", "&gt;"))
-    s.append(f'<text x="{X(geom["x0"]):.1f}" y="{Y(-4.21):.1f}" font-size="{NOTE_FS * PT:.1f}" '
+    s.append(f'<text x="{X(geom["axis_x0"]):.1f}" y="{Y(-4.62):.1f}" font-size="{NOTE_FS * PT:.1f}" '
              f'fill="#1a1a1a" text-anchor="start" dominant-baseline="central">{_star_note_svg}</text>')
-    # Per-lane totals (JS keeps them in sync with the filter)
+    # Per-lane totals (JS keeps them in sync with the filter), under the lane
+    # name at the left edge. SVG y is the text baseline, so add the ascent to
+    # land the ink top where the static figure's va="top" anchor puts it.
     for lane, ty in geom["tracks"].items():
-        s.append(f'<text id="lt-{lane}" x="{X(geom["x1"] - 0.03):.1f}" y="{Y(ty - 0.18):.1f}" '
+        lt_y = Y(ty - LANE_TOTAL_DY) + 0.76 * LANE_TOTAL_FS * PT
+        s.append(f'<text id="lt-{lane}" x="{X(geom["x0"] - 0.18):.1f}" y="{lt_y:.1f}" '
                  f'font-size="{LANE_TOTAL_FS * PT:.1f}" font-weight="bold" fill="#3C5488" text-anchor="end"></text>')
 
     # Empty-state message (topmost)
@@ -2636,8 +2696,15 @@ const nodes = STUDIES.map(rec => {
   t1.textContent = rec.name_line;
   const t2 = el('text', {class:'t-metric', 'font-size': (__CARD_FS2__*PT).toFixed(2), fill:'#6b7280',
                          'text-anchor':'middle', 'dominant-baseline':'central'}, gCard);
-  t2.textContent = rec.metric_line;
-  const rv = {rec, gMark, gStem, gCard, t1, t2};
+  // Two metric lines (perf / vocab+cohort) around the block center, matching
+  // the static figure's 1.2x linespacing two-line text.
+  const MET_PITCH = 1.2 * __CARD_FS2__ * PT;   // svg units per metric line
+  const t2lines = rec.metric_line.split('\n').map((ln, i) => {
+    const ts = el('tspan', {dy: i === 0 ? -(MET_PITCH / 2) : MET_PITCH}, t2);
+    ts.textContent = ln;
+    return ts;
+  });
+  const rv = {rec, gMark, gStem, gCard, t1, t2, t2lines};
   const pick = ev => { ev.stopPropagation(); selectStudy(rec.id, true); };
   gCard.addEventListener('click', pick);
   gMark.addEventListener('click', pick);
@@ -2645,6 +2712,7 @@ const nodes = STUDIES.map(rec => {
 });
 
 /* ---------- JS port of the two-pass layout solver ---------- */
+const PACK_ROW_PENALTY = __PACK_ROW_PENALTY__;   // tier-2 row penalty, see render_timeline.py
 function resolveSide(lane, ord){
   if (lane === 'speech') return ord % 2 === 0 ? 'below' : 'above';
   if (lane === 'handwriting' && ord >= 2) return ord % 2 === 0 ? 'above' : 'below';
@@ -2676,22 +2744,34 @@ function computeLayout(vis){
   for (const n of vis){
     const rec = n.rec, hw = n.rec.hw;
     const pref = resolveSide(rec.lane, ordMap[rec.id]);
-    // Speech cards prefer their chronological side like the static figure,
-    // but unlike the static packer (full set only) a filtered subset can
-    // re-deal parities and saturate one side, so the opposite side is a
-    // last-resort fallback before the pack-fallback overlap path.
-    const sides = [pref, pref === 'below' ? 'above' : 'below'];
-    let got = null;
-    for (const cap of [0.45, GEOM.maxshift]){
-      for (const s of sides){
-        for (const y of ROWS[rec.lane][s]){
-          const cx = pack(placed[rec.lane][y], rec.xm, hw, cap);
-          if (cx !== null && !(y === TOP_ROW && cx - hw < LEG_X_END)){ got = [cx, y, s]; break; }
-        }
-        if (got) break;
+    const opp = pref === 'below' ? 'above' : 'below';
+    // Tier 1: nearest row on side s that takes the card within 0.45 yr of
+    // its date.  Tier 2: the row on side s with the least
+    // shift + PACK_ROW_PENALTY * row distance (ties: nearest row).
+    const tier1 = s => {
+      for (const y of ROWS[rec.lane][s]){
+        const cx = pack(placed[rec.lane][y], rec.xm, hw, 0.45);
+        if (cx !== null && !(y === TOP_ROW && cx - hw < LEG_X_END)) return [cx, y, s];
       }
-      if (got) break;
-    }
+      return null;
+    };
+    const tier2 = s => {
+      let best = null;
+      ROWS[rec.lane][s].forEach((y, rowI) => {
+        const cx = pack(placed[rec.lane][y], rec.xm, hw, GEOM.maxshift);
+        if (cx === null || (y === TOP_ROW && cx - hw < LEG_X_END)) return;
+        const cost = cx - rec.xm + PACK_ROW_PENALTY * rowI;
+        if (best === null || cost < best[0] - 1e-9) best = [cost, cx, y];
+      });
+      return best ? [best[1], best[2], s] : null;
+    };
+    // Same search order as the static layout(): speech lives on its
+    // chronological side and touches the opposite side only as a last resort
+    // (a filtered subset can re-deal parities and saturate that side);
+    // typing / handwriting try tier 1 on both sides before tier 2.
+    let got = rec.lane === 'speech'
+      ? (tier1(pref) || tier2(pref) || tier1(opp) || tier2(opp))
+      : (tier1(pref) || tier1(opp) || tier2(pref) || tier2(opp));
     if (!got){ console.warn('pack fallback for', rec.id);
       got = [rec.xm, ROWS[rec.lane][pref][0], pref]; }
     placed[rec.lane][got[1]].push([got[0], hw]);
@@ -2762,10 +2842,12 @@ function drawAll(active, geomOf){
       mk([[rec.xm, yStart],[g.cx, g.y]]);
     }
     n.gMark.setAttribute('transform', `translate(${P(X(mark.x))},${P(Y(mark.y))})`);
-    const nameDy = g.side === 'above' ? 0.59 : -0.22;
-    const metDy  = g.side === 'above' ? 0.22 : -0.59;
-    n.t1.setAttribute('x', P(X(g.cx))); n.t1.setAttribute('y', P(Y(g.y + nameDy)));
-    n.t2.setAttribute('x', P(X(g.cx))); n.t2.setAttribute('y', P(Y(g.y + metDy)));
+    const nameDy = g.side === 'above' ? 0.88 : -0.30;
+    const metDy  = g.side === 'above' ? 0.30 : -0.88;
+    const mx = P(X(g.cx));
+    n.t1.setAttribute('x', mx); n.t1.setAttribute('y', P(Y(g.y + nameDy)));
+    n.t2.setAttribute('x', mx); n.t2.setAttribute('y', P(Y(g.y + metDy)));
+    n.t2lines.forEach(ts => ts.setAttribute('x', mx));
   }
 }
 
@@ -3497,6 +3579,7 @@ def export_interactive_html(
            .replace("__CHROME__", _build_chrome_svg(geom))
            .replace("__CARD_FS1__", str(CARD_FS1))
            .replace("__CARD_FS2__", str(CARD_FS2))
+           .replace("__PACK_ROW_PENALTY__", str(PACK_ROW_PENALTY))
            .replace("__FIG2_UPPER__", f2_svg_inner)
            .replace("__F2_VW__", str(f2_vw))
            .replace("__F2_VH__", str(f2_vh))
