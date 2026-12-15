@@ -758,8 +758,10 @@ studies:
     participants: ["Z1▲"]
     doi: "10.1038/s42003-026-11194-9"
 
-  # Listed after Jude et al., 2026a so Jude retains the typing below-row slot
-  # and Neuralink P7 occupies the typing above-row slot at its exact date.
+  # Cards pack newest-first and the typing lane tries both rows: Jude et al.,
+  # 2026a (later) takes the below row at its date, and this card, which would
+  # overlap it there, takes the above row at its exact date. List order only
+  # breaks ties between equal dates.
   - id: neuralink2026_p7
     citation: "Neuralink, 2026.01.28"
     date: "2026-01-28"
@@ -794,8 +796,8 @@ studies:
   # voiced and silent-mouthing instruction (articulation-motor cortex signals,
   # lip movement observable; not covert inner speech); output is brain-to-text
   # on screen, then read aloud via TTS with the participant's cloned timbre.
-  # Paired metrics are voiced / silent. Card packs last to leave the existing
-  # speech-lane placement undisturbed.
+  # Paired metrics are voiced / silent. Being the newest card it packs first
+  # and takes the nearest speech row at its exact date.
   - id: fudan2026
     citation: "StairMed & Fudan Univ., 2026.11.26"
     date: "2026-11-26"

@@ -72,7 +72,7 @@ python render_timeline.py --yaml studies.yaml --out communication_neuroprosthese
 `render_timeline.py` performs:
 1. **Schema & invariant gate checks**: verifies all 6 visual-encoding dimensions, the `evidence_tier` enum, all 4 `metrics` keys (`vocab_size`, `sentences`, `wer`, `speed`), green-on-track placement, and same-tier marker separation (`>= 0.045 yr`), and exports [`studies.json`](studies.json) automatically.
 2. **Automatic cohort accounting**: deduplicates participant IDs per modality lane and across the full figure (resolving re-implant aliases such as `B1r -> B1`).
-3. **Two-pass layout solver**: estimates text widths in pass 1, measures exact pixel bounding boxes from the renderer in pass 2, packs cards with staggered vertical stems and horizontal rails, and equalizes inter-legend gaps to `<= 0.5 px`.
+3. **Two-pass layout solver**: estimates text widths in pass 1, measures exact pixel bounding boxes from the renderer in pass 2, packs cards with staggered vertical stems and horizontal rails (newest cards first; a card hangs right of its marker when a row has room there, otherwise left, so the time axis ends shortly after the latest paper), and equalizes inter-legend gaps to `<= 0.5 px`.
 4. **Zero-overlap gate**: checks every pairwise text and legend bounding box and fails closed if any pair overlaps by `> 1 px`.
 
 ---

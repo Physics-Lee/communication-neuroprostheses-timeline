@@ -47,13 +47,11 @@ LANE_SPEECH, LANE_TYPE, LANE_HAND = "speech", "typing", "handwriting"
 
 # Study-card & legend typography (pt). CARD_FS* also feed the interactive
 # HTML card renderer via __CARD_FS*__ template placeholders. FS2 (the metric
-# lines) sets the card width, so its ceiling is set by row capacity and the
-# right-edge shift buffer (X1_MARGIN): on the 31.0 x 22.5 in canvas with the
-# stretched rows (speech 7+6, handwriting 2+1) and the metric text split over
-# two lines (perf / vocab+cohort), 13.0/10.4 packs from
-# X1_MARGIN >= 2.5 (shipped 2.75 leaves weekly-growth slack); 13.6/10.9
-# needs >= 2.9. All canvas annotation fonts below scale with the figure
-# width so the fit-to-width HTML keeps its perceived size.
+# lines) sets the card width, so its ceiling is set by row capacity on the
+# 31.0 x 22.5 in canvas with the stretched rows (speech 7+6, handwriting
+# 2+1) and the metric text split over two lines (perf / vocab+cohort). All
+# canvas annotation fonts below scale with the figure width so the
+# fit-to-width HTML keeps its perceived size.
 CARD_FS1 = 13.0     # card line 1: citation + task-instruction glyph (bold)
 CARD_FS2 = 10.4     # card metric lines: descriptor + glyph + speed/WER, then vocab + cohort
 LEG_FS = 10.3       # six legend boxes: entry labels
@@ -66,17 +64,17 @@ LANE_TOTAL_FS = 11.5  # bold blue "n = ... unique participants" per lane
 LANE_TOTAL_DY = 0.52  # its top edge sits this far below the lane track, under the
                       # lane name (static: va="top"; HTML: baseline = this + ascent)
 NOTE_FS = 9.4       # italic blue total-participants footnote (bottom right)
-X1_MARGIN = 1.80    # right-edge slack in years beyond the latest marker (x1);
-                    # raise it when late-timeline cards can no longer pack.
-                    # Verified 2026-12-14 (shortened StairMed & Fudan card +
-                    # tier-2 least-shift row choice): the full set and every
-                    # HTML filter view still pack down to ~1.45; 1.80 absorbs
-                    # six more late-2026 cards, 1.60 only three.
+X1_MARGIN = 0.85    # right edge (x1), in years past the latest marker. Cards
+                    # pack towards their date from either side, so this is a
+                    # cosmetic margin rather than a packing constraint (every
+                    # HTML filter view still packs near 0). Chosen 2026-12-14:
+                    # 4 speech cards sit left of their date (0.50 -> 7;
+                    # 1.00 -> the same 4, plus 0.14 yr of empty runway).
 # Tier-2 row choice of layout(): when no row takes a card within 0.45 yr of
 # its date, the card goes to the row with the smallest
-#     rightward shift + PACK_ROW_PENALTY * row distance
+#     |shift| + PACK_ROW_PENALTY * row distance
 # instead of simply the nearest row, so the latest cards stop hanging far
-# right when an outer row fits them much closer to their date. A card moves
+# from their date when an outer row fits them much closer. A card moves
 # one row farther out only if that buys at least this much less shift.
 # Mirrored verbatim by the HTML edition's JS computeLayout().
 PACK_ROW_PENALTY = 0.10
@@ -667,9 +665,9 @@ def render_timeline(
     # carries a two-line metric block; the typing and handwriting tracks sit
     # 0.45/0.53 units lower than the pre-split layout so the three lanes'
     # label bands clear each other, and the year axis drops below the
-    # handwriting cards. x1 keeps X1_MARGIN of shift buffer past the last
-    # marker (late cards such as Pouratian 2026 pack into it) with a floor of
-    # vis_end + 1.20 so the buffer never collapses as the axis grows.
+    # handwriting cards. x1 sits X1_MARGIN past the last marker: cards pack
+    # towards their date from either side, so the right edge follows the
+    # latest paper instead of stretching with a rightward shift buffer.
     Y0, Y1 = -5.00, 32.10
     fig, ax = plt.subplots(figsize=(31.0, 22.5))
     max_xm = max(it[1] for it in items)
@@ -680,7 +678,7 @@ def render_timeline(
     # exactly on the 2021 tick; x0 only reserves the strip left of it that
     # holds the lane names.
     axis_x0 = 2021.0
-    x1 = max(vis_end + 1.20, max_xm + X1_MARGIN)
+    x1 = max_xm + X1_MARGIN
     ax.set_xlim(x0, x1)
     ax.set_ylim(Y0, Y1)
     ax.axis("off")
@@ -688,11 +686,13 @@ def render_timeline(
     yax = -3.50
     # Year axis: starts exactly on the 2021 tick. The dark segment covers the
     # whole dated years (2021 through the last full year before vis_end); a
-    # light-gray "runway" then runs to axis_end so the line reaches the packed
-    # cards' right edge (the shift buffer). Runway ticks/labels are light gray
-    # to mark undated space.
+    # light-gray "runway" then runs to axis_end, X1_MARGIN - 0.15 past the
+    # last marker. Runway ticks/labels are light gray to mark undated space.
+    # Early in a new year the latest paper can sit less than X1_MARGIN - 0.15
+    # past the year boundary: the axis then stops short of where the dark
+    # segment would end, so the dark end is clamped to the axis end.
     axis_end = x1 - 0.15
-    axis_dark_end = float(int(vis_end))
+    axis_dark_end = min(float(int(vis_end)), axis_end)
     ax.plot([axis_x0, axis_dark_end], [yax, yax], color="#3a3a3a", lw=1.2, zorder=3)
     ax.plot([axis_dark_end, axis_end], [yax, yax], color="#b8b8b8", lw=1.2, zorder=3)
     for yr in range(int(axis_x0), int(axis_end) + 1):
@@ -773,9 +773,14 @@ def render_timeline(
         return MARK
 
     def pack(
-        placed: list[tuple[float, float]], xm: float, hw: float, cap: float
+        placed: list[tuple[float, float]], xm: float, hw: float, cap: float,
+        left: bool = False,
     ) -> Optional[float]:
-        """Find the leftmost collision-free horizontal center ``cx`` on a single row.
+        """Find a collision-free horizontal center ``cx`` for a card on a single row.
+
+        The card starts centred on its date and slides away from it -- rightwards,
+        or leftwards with ``left=True`` -- jumping over every placed card that
+        overlaps it and landing ``GAP`` clear of the one it last jumped.
 
         Parameters
         ----------
@@ -786,20 +791,30 @@ def render_timeline(
         hw : float
             Half-width of the candidate card in decimal year units.
         cap : float
-            Maximum allowed rightward shift ``cx - xm`` in decimal year units.
+            Maximum allowed shift ``abs(cx - xm)`` in decimal year units.
+        left : bool, default=False
+            Slide towards earlier years instead of later ones.
 
         Returns
         -------
         float or None
             Packed horizontal center ``cx`` if feasible, otherwise ``None``.
         """
-        cx = max(xm, PADX_L + hw)
-        for pcx, phw in sorted(placed):
-            if cx - hw < pcx + phw + GAP:
-                cx = pcx + phw + hw + GAP
-        if cx - xm > cap or cx + hw > PADX_R:
+        cx = min(xm, PADX_R - hw) if left else max(xm, PADX_L + hw)
+        for pcx, phw in sorted(placed, reverse=left):
+            if left:
+                clash = (pcx + phw > cx - hw - 1e-9
+                         and cx + hw > pcx - phw - GAP)
+            else:
+                clash = (pcx - phw < cx + hw + 1e-9
+                         and cx - hw < pcx + phw + GAP)
+            if clash:
+                cx = pcx - phw - hw - GAP if left else pcx + phw + hw + GAP
+        if abs(cx - xm) > cap:
             return None
-        return cx
+        if left:
+            return None if cx - hw < PADX_L else cx
+        return None if cx + hw > PADX_R else cx
 
     def layout(
         hws: list[float],
@@ -814,7 +829,8 @@ def render_timeline(
         Returns
         -------
         list of tuple
-            Packed card descriptors ``(i, name, xm, cx, y, side, shape, opn, metric)``.
+            Packed card descriptors ``(i, name, xm, cx, y, side, shape, opn, metric)``,
+            in ``items`` order.
         """
         out = []
         placed = {lane: {y: [] for ys in ROWS[lane].values() for y in ys}
@@ -823,36 +839,50 @@ def render_timeline(
         TOP_ROW = ROWS[LANE_SPEECH]["above"][-1]
         placed[LANE_SPEECH][TOP_ROW].append(
             (0.5 * (x0 + LEG_X_END - GAP), 0.5 * (LEG_X_END - GAP - x0)))
-        for i, (name, xm, shape, opn, metric, lane, _mode) in enumerate(items):
+        # Newest cards first (ties keep list order): the crowded recent end
+        # claims the rows nearest the track and the sparse older cards fill
+        # in around them.
+        for i in sorted(range(len(items)), key=lambda j: -items[j][1]):
+            name, xm, shape, opn, metric, lane, _mode = items[i]
             got = None
             sides = ((SIDE[i],) if lane == LANE_SPEECH
                      else (SIDE[i], "above" if SIDE[i] == "below" else "below"))
+            # Each tier tries every row of a side rightwards before any row
+            # leftwards, so a card hangs left of its date only when no row
+            # takes it on the right.
             # Tier 1: the nearest row that takes the card within 0.45 yr of
             # its date (preferred side first, then the opposite side).
             for s in sides:
-                for y in ROWS[lane][s]:
-                    cx = pack(placed[lane][y], xm, hws[i], 0.45)
-                    if cx is not None and not (
-                            y == TOP_ROW and cx - hws[i] < LEG_X_END):
-                        got = (cx, y, s)
+                for left in (False, True):
+                    for y in ROWS[lane][s]:
+                        cx = pack(placed[lane][y], xm, hws[i], 0.45, left)
+                        if cx is not None and not (
+                                y == TOP_ROW and cx - hws[i] < LEG_X_END):
+                            got = (cx, y, s)
+                            break
+                    if got:
                         break
                 if got:
                     break
-            # Tier 2: no such row -> on the first side that still fits the
-            # card at all, the row with the smallest cost (ties: nearest row).
+            # Tier 2: no such row -> on the first side and direction that
+            # still fits the card at all, the row with the smallest cost
+            # (ties: nearest row).
             if got is None:
                 for s in sides:
-                    best = None
-                    for row_i, y in enumerate(ROWS[lane][s]):
-                        cx = pack(placed[lane][y], xm, hws[i], MAXSHIFT)
-                        if cx is None or (
-                                y == TOP_ROW and cx - hws[i] < LEG_X_END):
-                            continue
-                        cost = cx - xm + PACK_ROW_PENALTY * row_i
-                        if best is None or cost < best[0] - 1e-9:
-                            best = (cost, cx, y)
-                    if best is not None:
-                        got = (best[1], best[2], s)
+                    for left in (False, True):
+                        best = None
+                        for row_i, y in enumerate(ROWS[lane][s]):
+                            cx = pack(placed[lane][y], xm, hws[i], MAXSHIFT, left)
+                            if cx is None or (
+                                    y == TOP_ROW and cx - hws[i] < LEG_X_END):
+                                continue
+                            cost = abs(cx - xm) + PACK_ROW_PENALTY * row_i
+                            if best is None or cost < best[0] - 1e-9:
+                                best = (cost, cx, y)
+                        if best is not None:
+                            got = (best[1], best[2], s)
+                            break
+                    if got:
                         break
             assert got is not None, (
                 f"Could not pack card {name!r}; increase x1 or add a label row in ROWS."
@@ -860,6 +890,9 @@ def render_timeline(
             cx, y, s = got
             placed[lane][y].append((cx, hws[i]))
             out.append((i, name, xm, cx, y, s, shape, opn, metric))
+        # Pass 2 pairs the measured widths with cards by position, so hand the
+        # cards back in ``items`` order even though they were packed newest-first.
+        out.sort(key=lambda entry: entry[0])
         return out
 
     def draw(
@@ -944,9 +977,12 @@ def render_timeline(
         return leads, texts
 
     # Pass 1: estimated widths -> Pass 2: measured renderer widths. The
-    # estimate keys off the longest single line (name, metric line A or B).
-    hws = [0.5 * 0.032 * max([len(n)] + [len(p) for p in m.split("\n")])
-           * 15.5 / 27.0 + 0.07
+    # estimate keys off the longest single line (name, metric line A or B):
+    # about 11.2 px per character plus 2 x 43 px of padding at 200 DPI,
+    # converted to years with the pass-1 axes scale (before tight_layout).
+    px_per_year = ax.get_window_extent().width / (x1 - x0)
+    hws = [(0.5 * 11.2 * max([len(n)] + [len(p) for p in m.split("\n")]) + 43.0)
+           / px_per_year
            for (n, _, _, _, m, _, _) in items]
     out1 = layout(hws)
     resolve_marks(out1)
@@ -2718,13 +2754,19 @@ function resolveSide(lane, ord){
   if (lane === 'handwriting' && ord >= 2) return ord % 2 === 0 ? 'above' : 'below';
   return 'below';
 }
-function pack(placed, xm, hw, cap){
-  let cx = Math.max(xm, GEOM.padx_l + hw);
-  for (const [pcx, phw] of placed.slice().sort((a,b) => a[0]-b[0])){
-    if (cx - hw < pcx + phw + GEOM.gap) cx = pcx + phw + hw + GEOM.gap;
+function pack(placed, xm, hw, cap, left){
+  // start on the date and slide away from it (leftwards with `left`), jumping
+  // over every placed card that overlaps it and landing GEOM.gap clear of the
+  // one it last jumped
+  let cx = left ? Math.min(xm, GEOM.padx_r - hw) : Math.max(xm, GEOM.padx_l + hw);
+  for (const [pcx, phw] of placed.slice().sort((a,b) => left ? b[0]-a[0] : a[0]-b[0])){
+    const clash = left ? (pcx + phw > cx - hw - 1e-9 && cx + hw > pcx - phw - GEOM.gap)
+                       : (pcx - phw < cx + hw + 1e-9 && cx - hw < pcx + phw + GEOM.gap);
+    if (clash) cx = left ? pcx - phw - hw - GEOM.gap : pcx + phw + hw + GEOM.gap;
   }
-  if (cx - xm > cap || cx + hw > GEOM.padx_r) return null;
-  return cx;
+  if (Math.abs(cx - xm) > cap) return null;
+  if (left) return cx - hw < GEOM.padx_l ? null : cx;
+  return cx + hw > GEOM.padx_r ? null : cx;
 }
 function computeLayout(vis){
   const placed = {};
@@ -2741,37 +2783,44 @@ function computeLayout(vis){
        .forEach((n,i) => ordMap[n.rec.id] = i);
   }
   const L = {};
-  for (const n of vis){
+  // newest cards first (ties keep list order): the crowded recent end
+  // claims the rows nearest the track
+  for (const n of vis.slice().sort((a,b) => b.rec.xm - a.rec.xm)){
     const rec = n.rec, hw = n.rec.hw;
     const pref = resolveSide(rec.lane, ordMap[rec.id]);
     const opp = pref === 'below' ? 'above' : 'below';
     // Tier 1: nearest row on side s that takes the card within 0.45 yr of
     // its date.  Tier 2: the row on side s with the least
-    // shift + PACK_ROW_PENALTY * row distance (ties: nearest row).
-    const tier1 = s => {
+    // |shift| + PACK_ROW_PENALTY * row distance (ties: nearest row).
+    // Each tier tries every row of the side rightwards (pack) before any row
+    // leftwards, so a card hangs left of its date only when no row takes it
+    // on the right.
+    const tier1 = (s, left) => {
       for (const y of ROWS[rec.lane][s]){
-        const cx = pack(placed[rec.lane][y], rec.xm, hw, 0.45);
+        const cx = pack(placed[rec.lane][y], rec.xm, hw, 0.45, left);
         if (cx !== null && !(y === TOP_ROW && cx - hw < LEG_X_END)) return [cx, y, s];
       }
       return null;
     };
-    const tier2 = s => {
+    const tier2 = (s, left) => {
       let best = null;
       ROWS[rec.lane][s].forEach((y, rowI) => {
-        const cx = pack(placed[rec.lane][y], rec.xm, hw, GEOM.maxshift);
+        const cx = pack(placed[rec.lane][y], rec.xm, hw, GEOM.maxshift, left);
         if (cx === null || (y === TOP_ROW && cx - hw < LEG_X_END)) return;
-        const cost = cx - rec.xm + PACK_ROW_PENALTY * rowI;
+        const cost = Math.abs(cx - rec.xm) + PACK_ROW_PENALTY * rowI;
         if (best === null || cost < best[0] - 1e-9) best = [cost, cx, y];
       });
       return best ? [best[1], best[2], s] : null;
     };
+    // one tier on one side: rightwards first, then leftwards
+    const both = (s, tier) => tier(s, false) || tier(s, true);
     // Same search order as the static layout(): speech lives on its
     // chronological side and touches the opposite side only as a last resort
     // (a filtered subset can re-deal parities and saturate that side);
     // typing / handwriting try tier 1 on both sides before tier 2.
     let got = rec.lane === 'speech'
-      ? (tier1(pref) || tier2(pref) || tier1(opp) || tier2(opp))
-      : (tier1(pref) || tier1(opp) || tier2(pref) || tier2(opp));
+      ? (both(pref, tier1) || both(pref, tier2) || both(opp, tier1) || both(opp, tier2))
+      : (both(pref, tier1) || both(opp, tier1) || both(pref, tier2) || both(opp, tier2));
     if (!got){ console.warn('pack fallback for', rec.id);
       got = [rec.xm, ROWS[rec.lane][pref][0], pref]; }
     placed[rec.lane][got[1]].push([got[0], hw]);
