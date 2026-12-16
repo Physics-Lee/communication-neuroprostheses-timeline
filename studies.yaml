@@ -28,6 +28,17 @@
 #                   Drives the interactive HTML's Evidence tier filter chips
 #                   and Table 1's four participant groups (a participant sits
 #                   in the strongest tier reporting it).
+#
+# Model scope (2026-12-16), an optional boolean per study card:
+#   cross_subject     : true only when ONE decoding model covers at least two of
+#                       the participants listed on the card (trained jointly, or
+#                       trained on some and evaluated on the others). Draws a
+#                       rule under the cohort text "(n=..., T12△/T15△)" at the
+#                       end of the card's second metric line. Absent / false =
+#                       one model per participant -- which also covers models
+#                       that were merely pre-trained on other participants or
+#                       species, ensembles of per-participant models, and
+#                       cross-day models within one participant.
 # ============================================================================
 
 metadata:
@@ -425,6 +436,7 @@ studies:
       wer: "PER 23-40% (WER n/r)"
       speed: "n/r"
     participants: ["T12△", "T15△", "T16△"]
+    cross_subject: true
     doi: "10.64898/2026.01.12.699110"
 
   - id: levin2026_handwriting
@@ -446,6 +458,7 @@ studies:
       wer: "CER 2% (WER n/r)"
       speed: "n/r"
     participants: ["T5▲", "T12△", "T18▲"]
+    cross_subject: true
     doi: "10.64898/2026.01.12.699110"
 
   - id: yzhang2026_bit
@@ -506,6 +519,7 @@ studies:
       wer: "WER 10.3%/5.9%"
       speed: "n/r"
     participants: ["T12△", "T15△", "T16△", "T17△"]
+    cross_subject: true
     doi: "10.1088/1741-2552/ae8576"
 
   - id: jude2026a
@@ -630,8 +644,11 @@ studies:
       vocab_size: "vocab 125k"
       sentences: "311,602 sentences"
       wer: "WER 3.9-8.0%"
-      speed: "n/r"
+      # Tab S1 closed-loop Words-per-minute aggregates: T15 55.2, T16 48.9,
+      # T21 63.5, T22 48.1 (T12/T17 have no closed-loop sessions)
+      speed: "48-64 wpm"
     participants: ["T12△", "T15△", "T16△", "T17△", "T21△", "T22△"]
+    cross_subject: true
     doi: "10.64898/2026.07.23.739430"
 
   - id: zzhang2026_align

@@ -473,6 +473,7 @@
         "T15△",
         "T16△"
       ],
+      "cross_subject": true,
       "doi": "10.64898/2026.01.12.699110"
     },
     {
@@ -500,6 +501,7 @@
         "T12△",
         "T18▲"
       ],
+      "cross_subject": true,
       "doi": "10.64898/2026.01.12.699110"
     },
     {
@@ -576,6 +578,7 @@
         "T16△",
         "T17△"
       ],
+      "cross_subject": true,
       "doi": "10.1088/1741-2552/ae8576"
     },
     {
@@ -718,7 +721,7 @@
         "vocab_size": "vocab 125k",
         "sentences": "311,602 sentences",
         "wer": "WER 3.9-8.0%",
-        "speed": "n/r"
+        "speed": "48-64 wpm"
       },
       "participants": [
         "T12△",
@@ -728,6 +731,7 @@
         "T21△",
         "T22△"
       ],
+      "cross_subject": true,
       "doi": "10.64898/2026.07.23.739430"
     },
     {

@@ -28,6 +28,7 @@ import matplotlib
 matplotlib.use("Agg")
 from matplotlib.figure import Figure
 import matplotlib.pyplot as plt
+from matplotlib.legend import Legend
 from matplotlib.lines import Line2D
 try:
     import yaml
@@ -54,8 +55,8 @@ LANE_SPEECH, LANE_TYPE, LANE_HAND = "speech", "typing", "handwriting"
 # fit-to-width HTML keeps its perceived size.
 CARD_FS1 = 13.0     # card line 1: citation + task-instruction glyph (bold)
 CARD_FS2 = 10.4     # card metric lines: descriptor + glyph + speed/WER, then vocab + cohort
-LEG_FS = 10.3       # six legend boxes: entry labels
-LEG_TITLE_FS = 10.8 # six legend boxes: box titles
+LEG_FS = 11.0       # seven legend boxes: entry labels
+LEG_TITLE_FS = 11.5 # seven legend boxes: box titles
 # Timeline-canvas annotation sizes (pt), shared by the static figure and the
 # interactive HTML exporter. Scale these together with the figure width.
 YEAR_FS = 11.5      # year tick labels on the time axis
@@ -79,14 +80,48 @@ X1_MARGIN = 0.85    # right edge (x1), in years past the latest marker. Cards
 # Mirrored verbatim by the HTML edition's JS computeLayout().
 PACK_ROW_PENALTY = 0.10
 
-# Starred-study criterion (2026-11-12 round; printed in-figure since
+# Legend row geometry (2026-12-16, 7 boxes). The row is RIGHT-ALIGNED to
+# LEG_ROW_END: the 7th box is nudged until its measured right edge sits there,
+# then the equal-gap redistribution spreads the rest, so the fonts and label
+# lengths decide the inter-legend gaps (today ~122 px at 200 DPI). This is
+# decoupled from the top-row reservation: only the two TALL boxes (data
+# availability, bottom 29.70 data units; electrode type, 30.07) can reach a
+# top-row card (text tops ~29.86), and together they end at <= ~0.31 of the
+# axes width for any LEG_ROW_END <= ~0.95, so the reservation below is a
+# fixed, generous cover of them. Boxes 3-7 hang >= ~1 unit above the card
+# tops and may overhang a top-row card freely.
+LEG_ROW_END = 0.84
+LEG_X_END_FRAC = 0.455
+# Provisional anchor of the 7th legend box; once its width has been measured
+# it is re-anchored so the row ends at LEG_ROW_END.
+LEG7_ANCHOR = 0.519
+
+# Cross-subject cards (2026-12-16): a study flagged `cross_subject: true` in
+# studies.yaml -- one decoding model covers at least two of the participants
+# listed on its card -- gets a rule under the cohort text "(n=..., T12\u25b3/T15\u25b3)"
+# at the end of line B, keyed by the seventh legend box. The rule sits
+# XSUB_GAP_PX below the two-line metric block; a card hanging above its track
+# has its leader stop XSUB_STEM_GAP short of the card row so it clears the
+# rule. The HTML edition reads the same values from GEOM.xsub.
+XSUB_LW = 2.0         # rule thickness, pt
+XSUB_GAP_PX = 7.0     # rule distance below the metric block, px at 200 DPI
+XSUB_STEM_GAP = 0.10  # leader clearance above the rule, data units
+XSUB_C = "#1a1a1a"
+XSUB_LABEL = "underlined = Few-shot cross-subject generalization"
+
+# Starred-study criterion (2026-12-16 round; printed in-figure since
 # 2026-11-13): \u2605 prefixes the citation of every study satisfying ALL of
-# open data, online (closed-loop) decoding, vocabulary > 71.4k word forms,
-# online WER < 12.8%, and at least one vocal-paralysis (\u25b3) participant --
-# currently Card et al., 2024 (T15) and Jude et al., 2026a (T17/T18).
-# Fan et al., 2023 (T5, intact speech \u25b2) fails the vocal-paralysis term.
-STAR_IDS = {"card2024", "jude2026a"}
-STAR_NOTE = "\u2605 Open Data, Online, Vocab > 71.4k, WER < 12.8%, Vocal paralysis"
+# online (closed-loop) decoding, vocabulary > 71.4k word forms, decoding
+# speed > 10 wpm, and WER < 10% -- currently Fan et al., 2023 (T5), Card et
+# al., 2024 (T15), Jude et al., 2026a (T17/T18), Card et al., 2026 (T15),
+# Pouratian et al., 2026 (V1/V2/V3), and Fogg et al., 2026 (T12/T15/T16/T17/
+# T21/T22; speed = the 48-64 wpm closed-loop aggregates of its Table S1).
+# The figures of merit are per participant in the sources, so the set is
+# applied as-is: Jude et al., 2026a qualifies via T18 (WER 3.4%). Willett et
+# al., 2021 misses on WER (25.1%), Nason-Tomaszewski et al., 2026 on WER
+# (35.2%), Wairagkar et al., 2026 on speed (n/r).
+STAR_IDS = {"fan2023", "card2024", "jude2026a", "card2026", "pouratian2026", "fogg2026"}
+STAR_NOTE = "\u2605 Online, Vocab > 71.4k, Speed > 10 wpm, WER < 10%"
 
 # Interactive-edition header (2026-11-16): this exact phrase of
 # metadata.title gets a <u> underline in the HTML <h1> (the browser-tab
@@ -377,7 +412,8 @@ def load_studies(
     ------
     ValueError
         If any entry violates the six orthogonal visual-encoding enums, participant
-        triangle suffix convention, or required four-item ``metrics`` schema.
+        triangle suffix convention, the ``cross_subject`` rule, or the required
+        four-item ``metrics`` schema.
     """
     if yaml is not None and os.path.exists(yaml_path):
         doc = _load_yaml_or_json(yaml_path, sync_json)
@@ -446,6 +482,17 @@ def load_studies(
         sep = entry.get("sep_after_output", ", ")
         desc = entry["descriptor"].strip()
 
+        # Model scope: one model shared by at least two listed participants.
+        cross = entry.get("cross_subject", False)
+        if not isinstance(cross, bool):
+            raise ValueError(
+                f"{entry['id']}: cross_subject must be true or false, got {cross!r}"
+            )
+        if cross and len(parts) < 2:
+            raise ValueError(
+                f"{entry['id']}: cross_subject needs at least two participants"
+            )
+
         m_obj = entry["metrics"]
         if isinstance(m_obj, dict):
             missing = [k for k in required_metric_keys if k not in m_obj]
@@ -510,6 +557,7 @@ def load_studies(
             "decoding_mode": mode,
             "task_instruction": task_k,
             "decoded_output": out_k,
+            "cross_subject": cross,
             "speech_abilities": speech_abilities,
             "participants": list(parts),
             "unique_pids": unique_pids,
@@ -559,8 +607,9 @@ def check_figure_overlaps(fig: Figure) -> list[tuple[str, str, float]]:
             for t in ax.get_xticklabels() + ax.get_yticklabels():
                 if t.get_text().strip():
                     texts.append(t)
-        leg = ax.get_legend()
-        if leg is not None:
+        # every legend on the axes, including the ones pinned with add_artist()
+        # (ax.get_legend() only returns the last one created)
+        for leg in (a for a in ax.artists if isinstance(a, Legend)):
             for t in leg.get_texts():
                 if t.get_text().strip():
                     texts.append(t)
@@ -593,7 +642,7 @@ def render_timeline(
 
     Enforces all five verification gates (output-glyph/listener consistency,
     task-instruction diamond presence, green-on-track placement and marker spacing,
-    equalized six-legend row gaps, and zero pairwise bounding-box overlaps) before
+    equalized seven-legend row gaps, and zero pairwise bounding-box overlaps) before
     writing ``<out_stem>.png``, ``<out_stem>.pdf``, and ``<out_stem>.html``.
 
     Parameters
@@ -679,6 +728,9 @@ def render_timeline(
     # holds the lane names.
     axis_x0 = 2021.0
     x1 = max_xm + X1_MARGIN
+    # Top-row speech cards keep left of this: it covers the tall legend boxes
+    # (see LEG_X_END_FRAC above); the legend ROW itself ends far right of it.
+    LEG_X_END = x0 + LEG_X_END_FRAC * (x1 - x0)
     ax.set_xlim(x0, x1)
     ax.set_ylim(Y0, Y1)
     ax.axis("off")
@@ -835,7 +887,6 @@ def render_timeline(
         out = []
         placed = {lane: {y: [] for ys in ROWS[lane].values() for y in ys}
                   for lane in ROWS}
-        LEG_X_END = x0 + 0.56 * (x1 - x0)
         TOP_ROW = ROWS[LANE_SPEECH]["above"][-1]
         placed[LANE_SPEECH][TOP_ROW].append(
             (0.5 * (x0 + LEG_X_END - GAP), 0.5 * (LEG_X_END - GAP - x0)))
@@ -857,7 +908,7 @@ def render_timeline(
                     for y in ROWS[lane][s]:
                         cx = pack(placed[lane][y], xm, hws[i], 0.45, left)
                         if cx is not None and not (
-                                y == TOP_ROW and cx - hws[i] < LEG_X_END):
+                                y == TOP_ROW and cx - hws[i] < LEG_X_END - 1e-9):
                             got = (cx, y, s)
                             break
                     if got:
@@ -874,7 +925,7 @@ def render_timeline(
                         for row_i, y in enumerate(ROWS[lane][s]):
                             cx = pack(placed[lane][y], xm, hws[i], MAXSHIFT, left)
                             if cx is None or (
-                                    y == TOP_ROW and cx - hws[i] < LEG_X_END):
+                                    y == TOP_ROW and cx - hws[i] < LEG_X_END - 1e-9):
                                 continue
                             cost = abs(cx - xm) + PACK_ROW_PENALTY * row_i
                             if best is None or cost < best[0] - 1e-9:
@@ -894,6 +945,9 @@ def render_timeline(
         # cards back in ``items`` order even though they were packed newest-first.
         out.sort(key=lambda entry: entry[0])
         return out
+
+    # Cards that carry the cross-subject rule under their cohort text.
+    XSUB_IDX = {rec["idx"] for rec in study_records if rec.get("cross_subject")}
 
     def draw(
         out: list[tuple[int, str, float, float, float, str, str, str, str]]
@@ -942,12 +996,18 @@ def render_timeline(
             sgn = 1.0 if side == "above" else -1.0
             xs = stem_x.get(i, xm)
             y_start = my + sgn * 0.17
+            # The leader rises to the card row -- except under a cross-subject
+            # card hanging above its track, where it stops short of the rule.
+            y_end = y - (XSUB_STEM_GAP if (i in XSUB_IDX and side == "above") else 0.0)
             if abs(cx - xs) > 0.02:
                 x_lo, x_hi = min(xs, cx), max(xs, cx)
                 prev_rails = row_rails.setdefault((lane, side, y), [])
                 used_lvls = {lvl for (plo, phi, lvl) in prev_rails
                              if not (x_hi < plo - 0.04 or x_lo > phi + 0.04)}
-                rail_lvl = 0
+                # A cross-subject card hanging above its track carries the rule
+                # 0.05 units below its row: start its rail one level lower so
+                # the horizontal line skims past the rule, not through it.
+                rail_lvl = 1 if (i in XSUB_IDX and side == "above") else 0
                 while rail_lvl in used_lvls:
                     rail_lvl += 1
                 prev_rails.append((x_lo, x_hi, rail_lvl))
@@ -961,10 +1021,10 @@ def render_timeline(
                 leads.append(ax.plot([xs, cx], [y_rail, y_rail],
                                      color="#b8b8b8", lw=0.8, zorder=2)[0])
                 if rail_lvl > 0:
-                    leads.append(ax.plot([cx, cx], [y_rail, y],
+                    leads.append(ax.plot([cx, cx], [y_rail, y_end],
                                          color="#b8b8b8", lw=0.8, zorder=2)[0])
             else:
-                leads.append(ax.plot([xm, cx], [y_start, y],
+                leads.append(ax.plot([xm, cx], [y_start, y_end],
                                      color="#b8b8b8", lw=0.8, zorder=2)[0])
             name_dy, met_dy = ((0.88, 0.30) if side == "above"
                                else (-0.30, -0.88))
@@ -1014,7 +1074,9 @@ def render_timeline(
                     markerfacecolor="white", markeredgecolor=oc[opn],
                     markeredgewidth=2.0, zorder=4, linestyle="")
 
-    draw(out)
+    # The card texts are kept: the cross-subject rules are placed against their
+    # measured extents once the axes has its final size (after tight_layout).
+    _, texts = draw(out)
 
     h1 = [Line2D([], [], marker="o", ls="", color=oc[k],
                  markeredgecolor="white", markersize=10, label=lab)
@@ -1037,17 +1099,17 @@ def render_timeline(
     leg1 = ax.legend(handles=h1, loc="upper left", bbox_to_anchor=(0.002, 1.0),
                      title="data availability", fontsize=LEG_FS, title_fontsize=LEG_TITLE_FS,
                      frameon=True, framealpha=0.95, edgecolor="#cccccc",
-                     borderpad=0.7, labelspacing=0.45)
+                     borderpad=0.5, labelspacing=0.45)
     ax.add_artist(leg1)
     leg2 = ax.legend(handles=h2, loc="upper left", bbox_to_anchor=(0.080, 1.0),
                      title="decoding mode", fontsize=LEG_FS,
                      title_fontsize=LEG_TITLE_FS, frameon=True, framealpha=0.95,
-                     edgecolor="#cccccc", borderpad=0.7, labelspacing=0.45)
+                     edgecolor="#cccccc", borderpad=0.5, labelspacing=0.45)
     ax.add_artist(leg2)
     leg3 = ax.legend(handles=h3, loc="upper left", bbox_to_anchor=(0.155, 1.0),
                      title="electrode type", fontsize=LEG_FS,
                      title_fontsize=LEG_TITLE_FS, frameon=True, framealpha=0.95,
-                     edgecolor="#cccccc", borderpad=0.7, labelspacing=0.45)
+                     edgecolor="#cccccc", borderpad=0.5, labelspacing=0.45)
     ax.add_artist(leg3)
     h4 = [Line2D([], [], marker="^", ls="", markerfacecolor="#1a1a1a",
                  markeredgecolor="white", markersize=8,
@@ -1059,7 +1121,7 @@ def render_timeline(
     leg4 = ax.legend(handles=h4, loc="upper left", bbox_to_anchor=(0.231, 1.0),
                      title="speech ability", fontsize=LEG_FS, title_fontsize=LEG_TITLE_FS,
                      frameon=True, framealpha=0.95, edgecolor="#cccccc",
-                     borderpad=0.7, labelspacing=0.45)
+                     borderpad=0.5, labelspacing=0.45)
     ax.add_artist(leg4)
     h5 = [Line2D([], [], marker="D", ls="", markerfacecolor="#1a1a1a",
                  markeredgecolor="#1a1a1a", markersize=3.65,
@@ -1072,7 +1134,7 @@ def render_timeline(
     leg5 = ax.legend(handles=h5, loc="upper left", bbox_to_anchor=(0.338, 1.0),
                      title="task instruction", fontsize=LEG_FS, title_fontsize=LEG_TITLE_FS,
                      frameon=True, framealpha=0.95, edgecolor="#cccccc",
-                     borderpad=0.7, labelspacing=0.45)
+                     borderpad=0.5, labelspacing=0.45)
     ax.add_artist(leg5)
     h6 = [Line2D([], [], marker="p", ls="", markerfacecolor="#1a1a1a",
                  markeredgecolor="#1a1a1a", markersize=5.25,
@@ -1085,7 +1147,14 @@ def render_timeline(
     leg6 = ax.legend(handles=h6, loc="upper left", bbox_to_anchor=(0.460, 1.0),
                      title="decoded output", fontsize=LEG_FS,
                      title_fontsize=LEG_TITLE_FS, frameon=True, framealpha=0.95,
-                     edgecolor="#cccccc", borderpad=0.7, labelspacing=0.45)
+                     edgecolor="#cccccc", borderpad=0.5, labelspacing=0.45)
+    ax.add_artist(leg6)
+    h7 = [Line2D([], [], marker="_", ls="", color=XSUB_C, markersize=15,
+                 markeredgewidth=XSUB_LW, label=XSUB_LABEL)]
+    leg7 = ax.legend(handles=h7, loc="upper left", bbox_to_anchor=(LEG7_ANCHOR, 1.0),
+                     title="Cross-Subject", fontsize=LEG_FS,
+                     title_fontsize=LEG_TITLE_FS, frameon=True, framealpha=0.95,
+                     edgecolor="#cccccc", borderpad=0.5, labelspacing=0.45)
 
     # Starred-study criterion key, bottom-left footer note
     ax.text(axis_x0, -4.62, STAR_NOTE,
@@ -1102,11 +1171,23 @@ def render_timeline(
 
     fig.tight_layout()
 
-    # Equal-gap redistribution across the 6 legend boxes
+    # Equal-gap redistribution across the 7 legend boxes. The row is
+    # right-aligned to LEG_ROW_END: first nudge the 7th box until its measured
+    # right edge sits on the row end (the anchor maps through the legend's own
+    # axes pad, so correct from the measured side), then spread all 7 boxes
+    # with equal gaps across the row -- the redistribution preserves the span.
     fig.canvas.draw()
-    legs = [leg1, leg2, leg3, leg4, leg5, leg6]
+    legs = [leg1, leg2, leg3, leg4, leg5, leg6, leg7]
     ax_bb = ax.get_window_extent()
     ax_w = ax_bb.width
+    leg7_x = LEG7_ANCHOR
+    for _ in range(4):
+        dx = ax_bb.x0 + LEG_ROW_END * ax_w - leg7.get_window_extent().x1
+        if abs(dx) <= 0.5:
+            break
+        leg7_x += dx / ax_w
+        leg7.set_bbox_to_anchor((leg7_x, 1.0))
+        fig.canvas.draw()
     bbs = [lg.get_window_extent() for lg in legs]
     row_start = (bbs[0].x0 - ax_bb.x0) / ax_w
     row_end = (bbs[-1].x1 - ax_bb.x0) / ax_w
@@ -1117,14 +1198,55 @@ def render_timeline(
     for w in w_frac:
         xs.append(cur)
         cur += w + gap
+    # set_bbox_to_anchor feeds the anchor through the legend's borderaxespad,
+    # so subtract the (shared) pad offset measured on the 7th box: anchored at
+    # x - pad/ax_w, a box's measured left edge lands exactly on x.
+    pad = bbs[6].x0 - ax_bb.x0 - leg7_x * ax_w
     for lg, x in zip(legs, xs):
-        lg.set_bbox_to_anchor((x, 1.0))
+        lg.set_bbox_to_anchor((x - pad / ax_w, 1.0))
     fig.canvas.draw()
     bbs = [lg.get_window_extent() for lg in legs]
     gaps_px = [bbs[i + 1].x0 - bbs[i].x1 for i in range(len(legs) - 1)]
     assert max(gaps_px) - min(gaps_px) <= 0.5, gaps_px
     span_px = bbs[-1].x1 - bbs[0].x0
     assert abs(span_px - (row_end - row_start) * ax_w) <= 0.5, span_px
+    assert bbs[-1].x1 <= ax_bb.x0 + LEG_ROW_END * ax_w + 0.5, bbs[-1].x1
+
+    # Cross-subject cards: a rule under the cohort text "(n=..., T12\u25b3)"
+    # that ends line B of the card. A Text artist only exposes the extent of
+    # its whole block, so the two widths are taken from temporary single-line
+    # texts (removed again) and the rule spans back from line B's right edge.
+    # The axes is at its final size here, so these are the saved positions.
+    renderer = fig.canvas.get_renderer()
+    to_data = ax.transData.inverted()
+
+    def metric_width_px(s: str, cx: float, y: float) -> float:
+        t = ax.text(cx, y, s, ha="center", va="center", fontsize=CARD_FS2,
+                    color="#555555", zorder=5)
+        w = t.get_window_extent(renderer).width
+        t.remove()
+        return w
+
+    pitch_px = 1.2 * CARD_FS2 * fig.dpi / 72.0   # line A -> line B of a card
+    xsub_dys = []
+    for i, _n, _xm, cx, y, side, _shape, _opn, metric in out:
+        if i not in XSUB_IDX:
+            continue
+        line_b = metric.split("\n")[-1]
+        k = line_b.rfind("(n=")
+        assert k >= 0, (i, line_b)
+        x_right = (ax.transData.transform((cx, 0.0))[0]
+                   + 0.5 * metric_width_px(line_b, cx, y))
+        x_left = x_right - metric_width_px(line_b[k:], cx, y)
+        y_block = texts[2 * i + 1].get_window_extent(renderer).y0
+        (xa, _), (xb, _), (_, y_rule) = to_data.transform(
+            [(x_left, 0.0), (x_right, 0.0), (0.0, y_block - XSUB_GAP_PX)])
+        ax.plot([xa, xb], [y_rule, y_rule], color=XSUB_C, lw=XSUB_LW,
+                zorder=5, solid_capstyle="butt")
+        # Offset from the centre of line B (how the page addresses the line).
+        met_dy = 0.30 if side == "above" else -0.88
+        line_b_px = ax.transData.transform((cx, y + met_dy))[1] - 0.5 * pitch_px
+        xsub_dys.append(0.5 * (line_b_px - (y_block - XSUB_GAP_PX)))
 
     if verify_overlaps:
         bad = check_figure_overlaps(fig)
@@ -1160,7 +1282,14 @@ def render_timeline(
         "padx_l": PADX_L,
         "padx_r": PADX_R,
         "maxshift": MAXSHIFT,
-        "leg_x_end": x0 + 0.56 * (x1 - x0),
+        "leg_x_end": LEG_X_END,
+        # cross-subject rule: thickness (pt), distance below the centre of the
+        # card's line B (svg units, 0.5 scale), and the leader clearance (yr)
+        "xsub": {
+            "lw": XSUB_LW,
+            "dy": round(sum(xsub_dys) / len(xsub_dys), 3) if xsub_dys else 0.0,
+            "stem_gap": XSUB_STEM_GAP,
+        },
         "legend_boxes": [
             {
                 "x": round(bb.x0 * 0.5, 2),
@@ -1420,7 +1549,7 @@ def _build_fig2_upper_svg(
     ax2.set_ylabel("word error rate (%)")
     ax2.set_title(
         "(c) Word error rate (online)\n"
-        "\u2605 2 studies satisfy: Open Data, Online, Vocab > 71.4k, WER < 12.8%, Vocal paralysis \u25b3",
+        f"\u2605 {len(STAR_IDS)} studies satisfy: Online, Vocab > 71.4k, Speed > 10 wpm, WER < 10%",
         fontsize=9.8, fontweight="bold"
     )
     dagger_note = (
@@ -1826,7 +1955,7 @@ def _build_fig2_upper_svg(
         [str(v) for v in range(0, 101, 25)],
         "word error rate (%)",
         "(c) Word error rate (online)\n"
-        "\u2605 2 studies satisfy: Open Data, Online, Vocab > 71.4k, WER < 12.8%, Vocal paralysis \u25b3",
+        f"\u2605 {len(STAR_IDS)} studies satisfy: Online, Vocab > 71.4k, Speed > 10 wpm, WER < 10%",
         title_fs=9.8,
     )
     s.append(ch_c)
@@ -2071,7 +2200,7 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
     geom : dict of str to Any
         Geometry payload captured from the Matplotlib pass, including the data
         limits (``x0``, ``x1``, ``y0``, ``y1``), SVG extents (``sx0``, ``sx1``,
-        ``sy0``, ``sy1``), lane track rows, and the six equalized legend boxes.
+        ``sy0``, ``sy1``), lane track rows, and the seven equalized legend boxes.
 
     Returns
     -------
@@ -2121,7 +2250,7 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
                  f'font-weight="bold" fill="#4b5563" text-anchor="end" dominant-baseline="central">'
                  f'{lane_label[lane]}</text>')
 
-    # Legend boxes (clickable rows mirror the 6 figure legends; the decoded-output
+    # Legend boxes (clickable rows mirror the 7 figure legends; the decoded-output
     # and task-instruction boxes intentionally expose exactly two toggle options)
     def marker_svg(kind, color, cx, cy):
         if kind == "solid-circle":
@@ -2150,6 +2279,11 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
         if kind == "hollow-pentagon":
             return (f'<polygon points="{_poly_pts(cx, cy, 5, 5, 90)}" fill="white" '
                     f'stroke="{color}" stroke-width="1"/>')
+        if kind == "rule":
+            # sample of the cross-subject rule: a markersize-15 "_" legend marker
+            half = 0.5 * 15 * PT
+            return (f'<line x1="{cx - half:.1f}" y1="{cy:.1f}" x2="{cx + half:.1f}" y2="{cy:.1f}" '
+                    f'stroke="{color}" stroke-width="{SW(XSUB_LW)}"/>')
         raise ValueError(kind)
 
     GRAY = "#7F7F7F"
@@ -2182,6 +2316,9 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
         ("decoded_output", "decoded output", [
             ("solid-pentagon", "#1a1a1a", "brain-to-voice", "voice"),
             ("hollow-pentagon", "#1a1a1a", "brain-to-text", "text"),
+        ]),
+        ("model_scope", "Cross-Subject", [
+            ("rule", XSUB_C, XSUB_LABEL, "cross"),
         ]),
     ]
 
@@ -2381,7 +2518,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   .lg-row text { transition: fill .12s ease; }
   .lg-row:hover text { fill: var(--ink); }
   .lg-row.off text { fill: #c3c9d1; text-decoration: line-through; text-decoration-color: #c3c9d1; }
-  .lg-row.off circle, .lg-row.off rect, .lg-row.off polygon { opacity: .25; }
+  .lg-row.off circle, .lg-row.off rect, .lg-row.off polygon, .lg-row.off line { opacity: .25; }
 
   /* ---------- section headers ---------- */
   .sec { display: flex; align-items: baseline; gap: 12px; margin: 34px 2px 14px; scroll-margin-top: 68px; }
@@ -2508,7 +2645,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         <button data-mode="reflow">Reflow</button>
         <button data-mode="hide">Hide in place</button>
       </div>
-      <button id="pinned-only-btn" type="button" title="Toggle showing only the 2 open-data, online (closed-loop) studies with vocabulary &gt; 71.4k, online WER &lt; 12.8% and at least one vocal-paralysis (△) participant: Card et al. (2024) &amp; Jude et al. (2026a)">★ Open Data, Online, Vocab &gt; 71.4k, WER &lt; 12.8%, Vocal paralysis</button>
+      <button id="pinned-only-btn" type="button" title="Toggle showing only the 6 studies that are online (closed-loop) with vocabulary &gt; 71.4k, speed &gt; 10 wpm and WER &lt; 10%: Fan et al. (2023), Card et al. (2024), Jude et al. (2026a), Card et al. (2026), Pouratian et al. (2026), Fogg et al. (2026)">★ Online, Vocab &gt; 71.4k, Speed &gt; 10 wpm, WER &lt; 10%</button>
       <div class="ext-links">
         <a href="https://github.com/Physics-Lee/communication-neuroprostheses-timeline" target="_blank" rel="noopener" class="nav-pill">GitHub Repo ↗</a>
       </div>
@@ -2667,9 +2804,13 @@ const DIMS = {
   speech_ability: ['intact','paralysis'],
   task_instruction: ['inner','intended'],
   evidence_tier: ['peer','preprint','abstract','news'],
+  /* model scope: one decoder shared by >= 2 of the card's participants
+     (cross_subject: true -> cohort text underlined) vs. one model per
+     participant */
+  model_scope: ['cross','single'],
   lane: ['speech','typing','handwriting'],
 };
-const STAR_STUDY_IDS = new Set(['card2024', 'jude2026a']);
+const STAR_STUDY_IDS = new Set(__STAR_IDS__);
 // Filter state. The company-news tier starts OFF (2026-11-30 sync of the
 // paper repo's Figure 1 ruling) so the timeline opens on the citable-tiers
 // view -- peer-reviewed / preprint / conference abstract, 34 cards, 18
@@ -2690,6 +2831,7 @@ function matches(rec){
   if (!sel.electrode.has(rec.electrode)) return false;
   if (!sel.evidence_tier.has(rec.evidence_tier)) return false;
   if (!sel.lane.has(rec.lane)) return false;
+  if (!sel.model_scope.has(rec.cross_subject ? 'cross' : 'single')) return false;
   const dsel = sel.decoded_output;
   if (rec.decoded_output === 'both' ? dsel.size === 0 : !dsel.has(rec.decoded_output)) return false;
   const tsel = sel.task_instruction;
@@ -2703,7 +2845,8 @@ function matches(rec){
   if (hi && rec.date > hi) return false;
   if (searchStr){
     const hay = (rec.citation + ' ' + rec.id + ' ' + rec.participants.join(' ') + ' ' +
-                 rec.descriptor + ' ' + (rec.metrics.sentences || '')).toLowerCase();
+                 rec.descriptor + ' ' + (rec.metrics.sentences || '') +
+                 (rec.cross_subject ? ' cross-subject' : '')).toLowerCase();
     if (!hay.includes(searchStr)) return false;
   }
   return true;
@@ -2716,6 +2859,16 @@ const layerStems  = el('g', {}, null); svg.insertBefore(layerStems, emptyMsg);
 const layerMarks  = el('g', {}, null); svg.insertBefore(layerMarks, emptyMsg);
 const layerCards  = el('g', {}, null); svg.insertBefore(layerCards, emptyMsg);
 
+// Two metric lines (perf / vocab+cohort) one MET_PITCH apart, centred on the
+// block middle -- matching the static figure's 1.2x linespacing two-line text.
+const MET_PITCH = 1.2 * __CARD_FS2__ * PT;   // svg units per metric line
+// Hidden measurer for widths in the metric font: a cross-subject card's rule
+// spans the trailing "(n=...)" of line B, which the browser lays out in its
+// own font here.
+const measurer = el('text', {'font-size': (__CARD_FS2__*PT).toFixed(2),
+                             visibility: 'hidden', 'aria-hidden': 'true'}, svg);
+const textWidth = s => { measurer.textContent = s; return measurer.getComputedTextLength(); };
+
 const nodes = STUDIES.map(rec => {
   const gMark = el('g', {class:'mark'}, layerMarks);
   const r = (rec.decoding_mode === 'online' ? 11.5 : 8.3) * PT / 2;
@@ -2727,20 +2880,27 @@ const nodes = STUDIES.map(rec => {
                 'stroke-width': 2.0 * PT}, gMark);
   const gStem = el('g', {class:'stem'}, layerStems);
   const gCard = el('g', {class:'card'}, layerCards);
+  // Cross-subject card: the rule goes in first, under the texts (drawAll()
+  // places it); it spans the trailing "(n=...)" of line B.
+  let xsub = null, wLineB = 0, wCohort = 0;
+  if (rec.cross_subject){
+    const lineB = rec.metric_line.split('\n').pop();
+    wLineB = textWidth(lineB);
+    wCohort = textWidth(lineB.slice(lineB.lastIndexOf('(n=')));
+    xsub = el('line', {class:'xsub', stroke:'#1a1a1a', 'stroke-linecap':'butt',
+                       'stroke-width': (GEOM.xsub.lw * PT).toFixed(2)}, gCard);
+  }
   const t1 = el('text', {class:'t-name', 'font-size': (__CARD_FS1__*PT).toFixed(2), 'font-weight': 600,
                          fill:'#1f2937', 'text-anchor':'middle', 'dominant-baseline':'central'}, gCard);
   t1.textContent = rec.name_line;
   const t2 = el('text', {class:'t-metric', 'font-size': (__CARD_FS2__*PT).toFixed(2), fill:'#6b7280',
                          'text-anchor':'middle', 'dominant-baseline':'central'}, gCard);
-  // Two metric lines (perf / vocab+cohort) around the block center, matching
-  // the static figure's 1.2x linespacing two-line text.
-  const MET_PITCH = 1.2 * __CARD_FS2__ * PT;   // svg units per metric line
   const t2lines = rec.metric_line.split('\n').map((ln, i) => {
     const ts = el('tspan', {dy: i === 0 ? -(MET_PITCH / 2) : MET_PITCH}, t2);
     ts.textContent = ln;
     return ts;
   });
-  const rv = {rec, gMark, gStem, gCard, t1, t2, t2lines};
+  const rv = {rec, gMark, gStem, gCard, t1, t2, t2lines, xsub, wLineB, wCohort};
   const pick = ev => { ev.stopPropagation(); selectStudy(rec.id, true); };
   gCard.addEventListener('click', pick);
   gMark.addEventListener('click', pick);
@@ -2798,7 +2958,7 @@ function computeLayout(vis){
     const tier1 = (s, left) => {
       for (const y of ROWS[rec.lane][s]){
         const cx = pack(placed[rec.lane][y], rec.xm, hw, 0.45, left);
-        if (cx !== null && !(y === TOP_ROW && cx - hw < LEG_X_END)) return [cx, y, s];
+        if (cx !== null && !(y === TOP_ROW && cx - hw < LEG_X_END - 1e-9)) return [cx, y, s];
       }
       return null;
     };
@@ -2806,7 +2966,7 @@ function computeLayout(vis){
       let best = null;
       ROWS[rec.lane][s].forEach((y, rowI) => {
         const cx = pack(placed[rec.lane][y], rec.xm, hw, GEOM.maxshift, left);
-        if (cx === null || (y === TOP_ROW && cx - hw < LEG_X_END)) return;
+        if (cx === null || (y === TOP_ROW && cx - hw < LEG_X_END - 1e-9)) return;
         const cost = Math.abs(cx - rec.xm) + PACK_ROW_PENALTY * rowI;
         if (best === null || cost < best[0] - 1e-9) best = [cost, cx, y];
       });
@@ -2872,6 +3032,9 @@ function drawAll(active, geomOf){
     const mark = g.mark, sgn = g.side === 'above' ? 1 : -1;
     const xs = stemX[rec.id] !== undefined ? stemX[rec.id] : rec.xm;
     const yStart = mark.y + sgn * 0.17;
+    // The leader rises to the card row -- except under a cross-subject card
+    // hanging above its track, where it stops short of the rule.
+    const yEnd = g.y - (n.xsub && g.side === 'above' ? GEOM.xsub.stem_gap : 0);
     const mk = pts => el('polyline', {
       points: pts.map(p => P(X(p[0])) + ',' + P(Y(p[1]))).join(' '),
       fill:'none', stroke:'#c3c9d1', 'stroke-width': 0.8 * PT }, n.gStem);
@@ -2880,15 +3043,17 @@ function drawAll(active, geomOf){
       const rk = rec.lane + '|' + g.side + '|' + g.y;
       const rails = (rowRails[rk] = rowRails[rk] || []);
       const used = new Set(rails.filter(r => !(xHi < r[0]-0.04 || xLo > r[1]+0.04)).map(r => r[2]));
-      let lvl = 0; while (used.has(lvl)) lvl++;
+      // a cross-subject card above its track carries the rule just below its
+      // row: start its rail one level lower so it skims past the rule
+      let lvl = (n.xsub && g.side === 'above') ? 1 : 0; while (used.has(lvl)) lvl++;
       rails.push([xLo, xHi, lvl]);
       const yRail = g.y - sgn * (0.22 * lvl);
       if (Math.abs(xs - rec.xm) > 1e-4) mk([[rec.xm, yStart],[xs, yStart + sgn*0.10],[xs, yRail]]);
       else mk([[xs, yStart],[xs, yRail]]);
       mk([[xs, yRail],[g.cx, yRail]]);
-      if (lvl > 0) mk([[g.cx, yRail],[g.cx, g.y]]);
+      if (lvl > 0) mk([[g.cx, yRail],[g.cx, yEnd]]);
     } else {
-      mk([[rec.xm, yStart],[g.cx, g.y]]);
+      mk([[rec.xm, yStart],[g.cx, yEnd]]);
     }
     n.gMark.setAttribute('transform', `translate(${P(X(mark.x))},${P(Y(mark.y))})`);
     const nameDy = g.side === 'above' ? 0.88 : -0.30;
@@ -2897,6 +3062,14 @@ function drawAll(active, geomOf){
     n.t1.setAttribute('x', mx); n.t1.setAttribute('y', P(Y(g.y + nameDy)));
     n.t2.setAttribute('x', mx); n.t2.setAttribute('y', P(Y(g.y + metDy)));
     n.t2lines.forEach(ts => ts.setAttribute('x', mx));
+    // cross-subject rule: from the start of the trailing "(n=...)" of line B
+    // to the line's right edge, GEOM.xsub.dy below the centre of line B
+    if (n.xsub){
+      const xR = X(g.cx) + 0.5 * n.wLineB;
+      const yr = P(Y(g.y + metDy) + 0.5 * MET_PITCH + GEOM.xsub.dy);
+      n.xsub.setAttribute('x1', P(xR - n.wCohort)); n.xsub.setAttribute('x2', P(xR));
+      n.xsub.setAttribute('y1', yr); n.xsub.setAttribute('y2', yr);
+    }
   }
 }
 
@@ -2904,7 +3077,7 @@ function drawAll(active, geomOf){
 function cardHtml(rec){
   const m = rec.metrics;
   const isStar = STAR_STUDY_IDS.has(rec.id);
-  const pinBadge = isStar ? `<span class="sc-pin" title="Pinned: open data, online (closed-loop), vocab &gt; 71.4k, online WER &lt; 12.8%, vocal paralysis">★ Pinned</span>` : '';
+  const pinBadge = isStar ? `<span class="sc-pin" title="Pinned: online (closed-loop), vocab &gt; 71.4k, speed &gt; 10 wpm, WER &lt; 10%">★ Pinned</span>` : '';
   const dataHref = rec.data_url || (rec.data_doi ? 'https://doi.org/' + encodeURIComponent(rec.data_doi) : '');
   const links = [
     rec.doi ? `<a href="https://doi.org/${encodeURIComponent(rec.doi)}" target="_blank" rel="noopener">Paper ↗</a>` : '',
@@ -2926,6 +3099,9 @@ function cardHtml(rec){
     <div class="sc-parts"><span class="plabel">PARTICIPANTS (n=${rec.n_count})</span>&ensp;${rec.participants.map(esc).join(' · ')}</div>
     <div class="sc-parts"><span class="plabel">TASK</span>&ensp;${TASK_LBL[rec.task_instruction]}</div>
     <div class="sc-parts"><span class="plabel">OUTPUT</span>&ensp;${OUT_LBL[rec.decoded_output]}</div>
+    <div class="sc-parts"><span class="plabel">SCOPE</span>&ensp;${rec.cross_subject
+      ? 'few-shot cross-subject generalization (underlined on the timeline)'
+      : 'one decoder per participant'}</div>
     <div class="sc-links">${links}</div>`;
 }
 
@@ -3150,6 +3326,9 @@ const GROUPS = [
   {dim:'speech_ability', title:'Speech ability', opts:[
     {v:'intact', label:'can speak naturally', glyph:'▲'},
     {v:'paralysis', label:'vocal paralysis', glyph:'△'}]},
+  {dim:'model_scope', title:'Cross-subject', opts:[
+    {v:'cross', label:'few-shot cross-subject'},
+    {v:'single', label:'per-participant model'}]},
   {dim:'lane', title:'Modality', opts:[
     {v:'speech', label:'speech'},
     {v:'typing', label:'typing'},
@@ -3629,6 +3808,7 @@ def export_interactive_html(
            .replace("__CARD_FS1__", str(CARD_FS1))
            .replace("__CARD_FS2__", str(CARD_FS2))
            .replace("__PACK_ROW_PENALTY__", str(PACK_ROW_PENALTY))
+           .replace("__STAR_IDS__", "[" + ", ".join("'{}'".format(s) for s in sorted(STAR_IDS)) + "]")
            .replace("__FIG2_UPPER__", f2_svg_inner)
            .replace("__F2_VW__", str(f2_vw))
            .replace("__F2_VH__", str(f2_vh))
