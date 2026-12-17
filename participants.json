@@ -42,9 +42,14 @@
       ],
       "interval": "9 y",
       "implanted": "2022-03",
-      "home_use": {
-        "status": "not_yet"
-      }
+      "home_use": [
+        {
+          "status": "not_yet"
+        },
+        {
+          "status": "not_yet"
+        }
+      ]
     },
     {
       "pid": "T15",
@@ -206,9 +211,14 @@
         "2019-02",
         "2024-04"
       ],
-      "home_use": {
-        "status": "not_yet"
-      }
+      "home_use": [
+        {
+          "status": "not_yet"
+        },
+        {
+          "status": "not_yet"
+        }
+      ]
     },
     {
       "pid": "B3",

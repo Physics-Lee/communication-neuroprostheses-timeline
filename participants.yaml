@@ -85,7 +85,9 @@ participants:
     modality: [speech, handwriting]
     interval: "9 y"
     implanted: "2022-03"
-    home_use: {status: not_yet}
+    home_use:                 # one line per modality line
+      - {status: not_yet}     # speech
+      - {status: not_yet}     # handwriting
   - pid: T15
     speech: paralysis
     speech_note: dysarthria
@@ -180,7 +182,9 @@ participants:
     modality: [speech, speech]
     interval: ["16 y", "21 y"]
     implanted: ["2019-02", "2024-04"]
-    home_use: {status: not_yet}
+    home_use:                 # one line per implant line
+      - {status: not_yet}     # 2019-02 implant
+      - {status: not_yet}     # 2024-04 re-implant
   - pid: B3
     speech: paralysis
     speech_note: anarthria

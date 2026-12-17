@@ -64,7 +64,6 @@ LANE_FS = 13.2      # bold lane names left of each track
 LANE_TOTAL_FS = 11.5  # bold blue "n = ... unique participants" per lane
 LANE_TOTAL_DY = 0.52  # its top edge sits this far below the lane track, under the
                       # lane name (static: va="top"; HTML: baseline = this + ascent)
-NOTE_FS = 9.4       # italic blue total-participants footnote (bottom right)
 X1_MARGIN = 0.85    # right edge (x1), in years past the latest marker. Cards
                     # pack towards their date from either side, so this is a
                     # cosmetic margin rather than a packing constraint (every
@@ -121,7 +120,10 @@ XSUB_LABEL = "underlined = Few-shot cross-subject generalization"
 # al., 2021 misses on WER (25.1%), Nason-Tomaszewski et al., 2026 on WER
 # (35.2%), Wairagkar et al., 2026 on speed (n/r).
 STAR_IDS = {"fan2023", "card2024", "jude2026a", "card2026", "pouratian2026", "fogg2026"}
-STAR_NOTE = "\u2605 Online, Vocab > 71.4k, Speed > 10 wpm, WER < 10%"
+# Criterion key, shown as its own framed legend box on a second legend row
+# (below the data-availability box, left-aligned with it) in both editions;
+# the bottom-left footer note was retired into this box on 2026-12-17.
+STAR_CRITERION = "Online, Vocab > 71.4k, Speed > 10 wpm, WER < 10%"
 
 # Interactive-edition header (2026-11-16): this exact phrase of
 # metadata.title gets a <u> underline in the HTML <h1> (the browser-tab
@@ -1156,10 +1158,15 @@ def render_timeline(
                      title_fontsize=LEG_TITLE_FS, frameon=True, framealpha=0.95,
                      edgecolor="#cccccc", borderpad=0.5, labelspacing=0.45)
 
-    # Starred-study criterion key, bottom-left footer note
-    ax.text(axis_x0, -4.62, STAR_NOTE,
-            ha="left", va="center", fontsize=NOTE_FS, color="#1a1a1a",
-            zorder=5)
+    ax.add_artist(leg7)
+    # The pinned-study key: an 8th, display-only legend box on a second legend
+    # row (re-anchored below the data-availability box after layout).
+    h8 = [Line2D([], [], marker="*", ls="", color="#1a1a1a", markersize=13,
+                 markeredgewidth=0.0, label=STAR_CRITERION)]
+    leg8 = ax.legend(handles=h8, loc="upper left", bbox_to_anchor=(0.002, 0.93),
+                     title="pinned study", fontsize=LEG_FS,
+                     title_fontsize=LEG_TITLE_FS, frameon=True, framealpha=0.95,
+                     edgecolor="#cccccc", borderpad=0.5, labelspacing=0.45)
 
     LANE_TOTALS = counts_summary["lane_totals"]
     # Per-lane totals sit under the lane name at the left edge (moved from the
@@ -1211,6 +1218,15 @@ def render_timeline(
     span_px = bbs[-1].x1 - bbs[0].x0
     assert abs(span_px - (row_end - row_start) * ax_w) <= 0.5, span_px
     assert bbs[-1].x1 <= ax_bb.x0 + LEG_ROW_END * ax_w + 0.5, bbs[-1].x1
+
+    # The pinned-study box hangs as a second legend row below the tall
+    # data-availability box, left-aligned with it (it is not part of the
+    # equal-gap row); 0.16 data units of air beneath that box's bottom.
+    units_per_px = (Y1 - Y0) / ax_bb.height
+    leg8_top = Y1 - bbs[0].height * units_per_px - 0.16
+    leg8.set_bbox_to_anchor((0.002, (leg8_top - Y0) / (Y1 - Y0)))
+    fig.canvas.draw()
+    bb8 = leg8.get_window_extent()
 
     # Cross-subject cards: a rule under the cohort text "(n=..., T12\u25b3)"
     # that ends line B of the card. A Text artist only exposes the extent of
@@ -1298,6 +1314,13 @@ def render_timeline(
                 "h": round(bb.height * 0.5, 2),
             }
             for bb in bbs
+        ] + [
+            {
+                "x": round(bb8.x0 * 0.5, 2),
+                "y": round((fig_h_px - bb8.y1) * 0.5, 2),
+                "w": round(bb8.width * 0.5, 2),
+                "h": round(bb8.height * 0.5, 2),
+            }
         ],
     }
 
@@ -1549,7 +1572,7 @@ def _build_fig2_upper_svg(
     ax2.set_ylabel("word error rate (%)")
     ax2.set_title(
         "(c) Word error rate (online)\n"
-        f"\u2605 {len(STAR_IDS)} studies satisfy: Online, Vocab > 71.4k, Speed > 10 wpm, WER < 10%",
+        f"\u2605 {len(STAR_IDS)} studies satisfy: {STAR_CRITERION}",
         fontsize=9.8, fontweight="bold"
     )
     dagger_note = (
@@ -1955,7 +1978,7 @@ def _build_fig2_upper_svg(
         [str(v) for v in range(0, 101, 25)],
         "word error rate (%)",
         "(c) Word error rate (online)\n"
-        f"\u2605 {len(STAR_IDS)} studies satisfy: Online, Vocab > 71.4k, Speed > 10 wpm, WER < 10%",
+        f"\u2605 {len(STAR_IDS)} studies satisfy: {STAR_CRITERION}",
         title_fs=9.8,
     )
     s.append(ch_c)
@@ -2284,6 +2307,14 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
             half = 0.5 * 15 * PT
             return (f'<line x1="{cx - half:.1f}" y1="{cy:.1f}" x2="{cx + half:.1f}" y2="{cy:.1f}" '
                     f'stroke="{color}" stroke-width="{SW(XSUB_LW)}"/>')
+        if kind == "star":
+            pts = []
+            for k in range(10):
+                r_k = 5.0 if k % 2 == 0 else 2.05
+                ang = math.pi / 2 + k * math.pi / 5
+                pts.append(f"{cx + r_k * math.cos(ang):.2f} {cy - r_k * math.sin(ang):.2f}")
+            return (f'<polygon points="{" ".join(pts)}" fill="{color}" '
+                    f'stroke="{color}" stroke-width="0.8"/>')
         raise ValueError(kind)
 
     GRAY = "#7F7F7F"
@@ -2320,6 +2351,11 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
         ("model_scope", "Cross-Subject", [
             ("rule", XSUB_C, XSUB_LABEL, "cross"),
         ]),
+        # display-only key on the second legend row: the pinned-study
+        # criterion (toggle it with the pinned-only button above the figure)
+        ("pinned_study", "pinned study", [
+            ("star", "#1a1a1a", STAR_CRITERION, None),
+        ]),
     ]
 
     # Legend replica: boxes come from measured geometry (auto-scaled by the
@@ -2328,28 +2364,29 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
     t_fs, l_fs = 7.4 * leg_k * PT, LEG_FS * PT
     for (dim, title, rows), box in zip(LEG_DEFS, geom["legend_boxes"]):
         bx, by, bw, bh = box["x"], box["y"], box["w"], box["h"]
-        g = [f'<g class="legend" data-dim="{dim}">',
+        clickable = dim != "pinned_study"
+        head = (f'<g class="legend" data-dim="{dim}">' if clickable
+                else '<g class="legend" style="cursor:default">')
+        g = [head,
              f'<rect class="frame" x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="10" '
              f'fill="white" fill-opacity="0.97" stroke="#e2e6ec"/>',
              f'<text class="lg-title" x="{bx + 12 * leg_k:.1f}" y="{by + 15 * leg_k:.1f}" font-size="{t_fs:.1f}" '
              f'font-weight="bold" letter-spacing="0.8" fill="#8a93a0">{title.upper()}</text>']
         ry = by + 32 * leg_k
         for kind, color, label, val in rows:
-            g.append(f'<g class="lg-row" data-dim="{dim}" data-val="{val}">')
-            g.append(marker_svg(kind, color, bx + 17 * leg_k, ry))
-            g.append(f'<text x="{bx + 30 * leg_k:.1f}" y="{ry:.1f}" font-size="{l_fs:.1f}" fill="#374151" '
-                     f'dominant-baseline="central">{label}</text>')
-            g.append('</g>')
+            marker, text = marker_svg(kind, color, bx + 17 * leg_k, ry), (
+                f'<text x="{bx + 30 * leg_k:.1f}" y="{ry:.1f}" font-size="{l_fs:.1f}" fill="#374151" '
+                f'dominant-baseline="central">{label}</text>')
+            if clickable:
+                g.append(f'<g class="lg-row" data-dim="{dim}" data-val="{val}">')
+                g.extend((marker, text))
+                g.append('</g>')
+            else:
+                g.extend((marker, text))
             ry += 15.5 * leg_k
         g.append('</g>')
         s.extend(g)
 
-    # Starred-study criterion key (bottom-left footer note, same position as
-    # the static figure's footer text)
-    _star_note_svg = (STAR_NOTE.replace("&", "&amp;")
-                      .replace("<", "&lt;").replace(">", "&gt;"))
-    s.append(f'<text x="{X(geom["axis_x0"]):.1f}" y="{Y(-4.62):.1f}" font-size="{NOTE_FS * PT:.1f}" '
-             f'fill="#1a1a1a" text-anchor="start" dominant-baseline="central">{_star_note_svg}</text>')
     # Per-lane totals (JS keeps them in sync with the filter), under the lane
     # name at the left edge. SVG y is the text baseline, so add the ascent to
     # land the ink top where the static figure's va="top" anchor puts it.
@@ -2595,7 +2632,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   .study-card:hover { box-shadow: 0 4px 18px rgba(15, 36, 64, .10); transform: translateY(-1px); }
   .study-card.selected { border-color: var(--accent); border-left-color: var(--accent);
                          box-shadow: 0 0 0 2px var(--accent-soft); }
-  .study-card.pinned { border-color: rgba(0, 107, 89, .38); border-left: 4px solid #006b59;
+  .study-card.pinned { border-color: rgba(0, 107, 89, .38); border-left-color: var(--spine);
                        background: linear-gradient(180deg, rgba(0, 160, 135, .045) 0%, #ffffff 42%); }
   .sc-pin { display: inline-flex; align-items: center; gap: 3px; background: rgba(0, 160, 135, .13);
             color: #005f4f; font-size: 10.5px; font-weight: 700; letter-spacing: .04em;
@@ -3582,6 +3619,20 @@ document.getElementById('search').addEventListener('input', e => {
   clearTimeout(debounce);
   debounce = setTimeout(() => { searchStr = e.target.value.trim().toLowerCase(); apply(); }, 120);
 });
+
+/* squeeze any legend text that the browser renders wider than its frame
+   (frames come from matplotlib's own measurements; Segoe UI Bold can run a
+   few px wider than DejaVu, e.g. the "DECODING MODE" title) */
+for (const g of svg.querySelectorAll('g.legend')){
+  const fb = g.querySelector('rect.frame').getBBox();
+  for (const t of g.querySelectorAll('text')){
+    const tb = t.getBBox();
+    if (tb.x + tb.width > fb.x + fb.width - 10){
+      t.setAttribute('textLength', (fb.x + fb.width - 10 - tb.x).toFixed(1));
+      t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+    }
+  }
+}
 
 syncUI();
 apply();
