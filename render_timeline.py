@@ -1164,7 +1164,7 @@ def render_timeline(
     h8 = [Line2D([], [], marker="*", ls="", color="#1a1a1a", markersize=13,
                  markeredgewidth=0.0, label=STAR_CRITERION)]
     leg8 = ax.legend(handles=h8, loc="upper left", bbox_to_anchor=(0.002, 0.93),
-                     title="pinned study", fontsize=LEG_FS,
+                     title="above eye-typing benchmark", fontsize=LEG_FS,
                      title_fontsize=LEG_TITLE_FS, frameon=True, framealpha=0.95,
                      edgecolor="#cccccc", borderpad=0.5, labelspacing=0.45)
 
@@ -1383,7 +1383,7 @@ FIG2_UPPER_DATA: dict[str, list[dict[str, Any]]] = {
         {"id": "willett2021", "label": "Willett et al., 2021 (T5)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Willett et al., 2021", "is_open_vocab": True, "openness_code": 2},
         {"id": "wairagkar2025", "label": "Wairagkar et al., 2025 (T15)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Wairagkar et al., 2025", "is_open_vocab": True, "openness_code": 2},
         {"id": "levin2026_handwriting", "label": "Levin et al., 2026 (T5/T12/T18)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Levin et al., 2026", "is_open_vocab": True, "openness_code": "P"},
-        {"id": "wairagkar2026", "label": "Wairagkar et al., 2026 (T15)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Wairagkar et al., 2026", "is_open_vocab": True, "openness_code": "P"},
+        {"id": "wairagkar2026", "label": "Wairagkar et al., 2026 (T15)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Wairagkar et al., 2026", "is_open_vocab": True, "openness_code": "R"},
     ],
     "panel_b_dataset_size": [
         {"id": "willett2021", "label": "Willett et al., 2021 (T5)", "released_sentences": 1000, "sentences_display": "1,000", "study_key": "Willett et al., 2021", "span_note": "10 d/sess\n95 blks\nspan 253 d", "openness_code": 2},
@@ -2353,7 +2353,7 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
         ]),
         # display-only key on the second legend row: the pinned-study
         # criterion (toggle it with the pinned-only button above the figure)
-        ("pinned_study", "pinned study", [
+        ("pinned_study", "above eye-typing benchmark", [
             ("star", "#1a1a1a", STAR_CRITERION, None),
         ]),
     ]
@@ -2682,7 +2682,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         <button data-mode="reflow">Reflow</button>
         <button data-mode="hide">Hide in place</button>
       </div>
-      <button id="pinned-only-btn" type="button" title="Toggle showing only the 6 studies that are online (closed-loop) with vocabulary &gt; 71.4k, speed &gt; 10 wpm and WER &lt; 10%: Fan et al. (2023), Card et al. (2024), Jude et al. (2026a), Card et al. (2026), Pouratian et al. (2026), Fogg et al. (2026)">★ Online, Vocab &gt; 71.4k, Speed &gt; 10 wpm, WER &lt; 10%</button>
+      <button id="pinned-only-btn" type="button" title="Toggle showing only the 6 studies above the eye-typing benchmark (online (closed-loop), vocabulary &gt; 71.4k, speed &gt; 10 wpm, WER &lt; 10%): Fan et al. (2023), Card et al. (2024), Jude et al. (2026a), Card et al. (2026), Pouratian et al. (2026), Fogg et al. (2026)">★ Above eye-typing benchmark: Online, Vocab &gt; 71.4k, Speed &gt; 10 wpm, WER &lt; 10%</button>
       <div class="ext-links">
         <a href="https://github.com/Physics-Lee/communication-neuroprostheses-timeline" target="_blank" rel="noopener" class="nav-pill">GitHub Repo ↗</a>
       </div>
@@ -3114,7 +3114,7 @@ function drawAll(active, geomOf){
 function cardHtml(rec){
   const m = rec.metrics;
   const isStar = STAR_STUDY_IDS.has(rec.id);
-  const pinBadge = isStar ? `<span class="sc-pin" title="Pinned: online (closed-loop), vocab &gt; 71.4k, speed &gt; 10 wpm, WER &lt; 10%">★ Pinned</span>` : '';
+  const pinBadge = isStar ? `<span class="sc-pin" title="Above eye-typing benchmark: online (closed-loop), vocab &gt; 71.4k, speed &gt; 10 wpm, WER &lt; 10%">★ Above eye-typing</span>` : '';
   const dataHref = rec.data_url || (rec.data_doi ? 'https://doi.org/' + encodeURIComponent(rec.data_doi) : '');
   const links = [
     rec.doi ? `<a href="https://doi.org/${encodeURIComponent(rec.doi)}" target="_blank" rel="noopener">Paper ↗</a>` : '',

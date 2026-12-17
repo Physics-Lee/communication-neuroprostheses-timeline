@@ -276,7 +276,7 @@
         <button data-mode="reflow">Reflow</button>
         <button data-mode="hide">Hide in place</button>
       </div>
-      <button id="pinned-only-btn" type="button" title="Toggle showing only the 6 studies that are online (closed-loop) with vocabulary &gt; 71.4k, speed &gt; 10 wpm and WER &lt; 10%: Fan et al. (2023), Card et al. (2024), Jude et al. (2026a), Card et al. (2026), Pouratian et al. (2026), Fogg et al. (2026)">★ Online, Vocab &gt; 71.4k, Speed &gt; 10 wpm, WER &lt; 10%</button>
+      <button id="pinned-only-btn" type="button" title="Toggle showing only the 6 studies above the eye-typing benchmark (online (closed-loop), vocabulary &gt; 71.4k, speed &gt; 10 wpm, WER &lt; 10%): Fan et al. (2023), Card et al. (2024), Jude et al. (2026a), Card et al. (2026), Pouratian et al. (2026), Fogg et al. (2026)">★ Above eye-typing benchmark: Online, Vocab &gt; 71.4k, Speed &gt; 10 wpm, WER &lt; 10%</button>
       <div class="ext-links">
         <a href="https://github.com/Physics-Lee/communication-neuroprostheses-timeline" target="_blank" rel="noopener" class="nav-pill">GitHub Repo ↗</a>
       </div>
@@ -419,7 +419,7 @@
 </g>
 <g class="legend" style="cursor:default">
 <rect class="frame" x="330.0" y="174.7" width="480.9" height="53.8" rx="10" fill="white" fill-opacity="0.97" stroke="#e2e6ec"/>
-<text class="lg-title" x="346.9" y="195.9" font-size="14.5" font-weight="bold" letter-spacing="0.8" fill="#8a93a0">PINNED STUDY</text>
+<text class="lg-title" x="346.9" y="195.9" font-size="14.5" font-weight="bold" letter-spacing="0.8" fill="#8a93a0">ABOVE EYE-TYPING BENCHMARK</text>
 <polygon points="353.96 214.83 352.76 218.17 349.21 218.28 352.01 220.46 351.03 223.87 353.96 221.88 356.90 223.87 355.91 220.46 358.72 218.28 355.17 218.17" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="0.8"/>
 <text x="372.3" y="219.8" font-size="15.3" fill="#374151" dominant-baseline="central">Online, Vocab > 71.4k, Speed > 10 wpm, WER < 10%</text>
 </g>
@@ -937,7 +937,7 @@
 <g class="f2-slot" data-id="wairagkar2026">
 <title>Wairagkar et al., 2026 (T15) — vocabulary: open (click to inspect study)</title>
 <rect class="f2-hit" x="2133.2" y="92.0" width="55.4" height="459.4"/>
-<rect class="f2-bar" x="2136.2" y="128.7" width="49.4" height="266.8" fill="#7F7F7F" fill-opacity="0.18" stroke="#7F7F7F" stroke-width="1.11" stroke-dasharray="4.2,2.8"/>
+<rect class="f2-bar" x="2136.2" y="128.7" width="49.4" height="266.8" fill="#7B3294" fill-opacity="0.18" stroke="#7B3294" stroke-width="1.11" stroke-dasharray="4.2,2.8"/>
 <text class="f2-val" x="2160.9" y="124.3" font-size="10.56" fill="#1f2937" text-anchor="middle" dominant-baseline="alphabetic">open</text>
 <text x="2160.9" y="137.7" font-size="6.39" fill="#555555" text-anchor="middle" dominant-baseline="alphabetic">brain-to-voice</text>
 <line x1="2160.9" y1="416.4" x2="2160.9" y2="419.9" stroke="#1f2937" stroke-width="1.11"/>
@@ -1839,7 +1839,7 @@ function drawAll(active, geomOf){
 function cardHtml(rec){
   const m = rec.metrics;
   const isStar = STAR_STUDY_IDS.has(rec.id);
-  const pinBadge = isStar ? `<span class="sc-pin" title="Pinned: online (closed-loop), vocab &gt; 71.4k, speed &gt; 10 wpm, WER &lt; 10%">★ Pinned</span>` : '';
+  const pinBadge = isStar ? `<span class="sc-pin" title="Above eye-typing benchmark: online (closed-loop), vocab &gt; 71.4k, speed &gt; 10 wpm, WER &lt; 10%">★ Above eye-typing</span>` : '';
   const dataHref = rec.data_url || (rec.data_doi ? 'https://doi.org/' + encodeURIComponent(rec.data_doi) : '');
   const links = [
     rec.doi ? `<a href="https://doi.org/${encodeURIComponent(rec.doi)}" target="_blank" rel="noopener">Paper ↗</a>` : '',
