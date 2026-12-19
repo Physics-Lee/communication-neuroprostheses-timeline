@@ -2,7 +2,7 @@
   "metadata": {
     "title": "Speech, Typing, and Handwriting Neuroprostheses for People with Paralysis: Data Openness, Independent Reproduction, and Clinical Maturity",
     "repository": "communication-neuroprostheses-timeline",
-    "last_updated": "2026-11-30",
+    "last_updated": "2026-12-18",
     "update_cadence": "weekly"
   },
   "studies": [
@@ -554,10 +554,10 @@
       "doi": "10.64898/2026.02.19.26346583"
     },
     {
-      "id": "boccato2026",
-      "citation": "Boccato et al., 2026",
-      "date": "2026-03-03",
-      "year_fraction": 2026.17,
+      "id": "boccato2026a",
+      "citation": "Boccato et al., 2026a",
+      "date": "2026-07-14",
+      "year_fraction": 2026.53,
       "evidence_tier": "peer",
       "lane": "speech",
       "electrode": "utah",
@@ -683,8 +683,8 @@
     {
       "id": "wairagkar2026",
       "citation": "Wairagkar et al., 2026",
-      "date": "2026-12-08",
-      "year_fraction": 2026.94,
+      "date": "2026-06-30",
+      "year_fraction": 2026.5,
       "evidence_tier": "peer",
       "lane": "speech",
       "electrode": "utah",
@@ -931,6 +931,82 @@
         "F1△"
       ],
       "url": "https://mp.weixin.qq.com/s/TudsuvgpYSUXT99xNLXEFQ"
+    },
+    {
+      "id": "mccart2026",
+      "citation": "McCart et al., 2026",
+      "date": "2026-11-13",
+      "year_fraction": 2026.87,
+      "evidence_tier": "peer",
+      "lane": "speech",
+      "electrode": "utah",
+      "data_availability": "reanalysis",
+      "decoding_mode": "offline",
+      "task_instruction": "intended",
+      "decoded_output": "text",
+      "descriptor": "FETTUCCINE on-device",
+      "metrics": {
+        "vocab_size": "vocab 125k",
+        "sentences": "10,948 sentences (Brain-to-Text '25)",
+        "wer": "WER 4.39%",
+        "speed": "n/r"
+      },
+      "participants": [
+        "T15△"
+      ],
+      "doi": "10.48550/arXiv.2611.18561"
+    },
+    {
+      "id": "feng2026",
+      "citation": "Feng et al., 2026",
+      "date": "2026-10-16",
+      "year_fraction": 2026.79,
+      "evidence_tier": "peer",
+      "lane": "speech",
+      "electrode": "utah",
+      "data_availability": "reanalysis",
+      "decoding_mode": "offline",
+      "task_instruction": "intended",
+      "decoded_output": "text",
+      "descriptor": "BEST two-stage",
+      "metrics": {
+        "vocab_size": "vocab 125k",
+        "sentences": "23,048 sentences (B2T '24: 12,100, '25: 10,948)",
+        "wer": "WER 6.19%/1.62% (E2E 12.61%/5.17%)",
+        "speed": "n/r"
+      },
+      "participants": [
+        "T12△",
+        "T15△"
+      ],
+      "doi": "10.48550/arXiv.2610.23175"
+    },
+    {
+      "id": "boccato2026b",
+      "citation": "Boccato et al., 2026b",
+      "date": "2026-03-04",
+      "year_fraction": 2026.17,
+      "evidence_tier": "peer",
+      "lane": "speech",
+      "electrode": "utah",
+      "data_availability": "reanalysis",
+      "decoding_mode": "offline",
+      "task_instruction": "both",
+      "decoded_output": "text",
+      "descriptor": "cross-subject Whisper",
+      "metrics": {
+        "vocab_size": "vocab 125k",
+        "sentences": "~18,000 trials (Card + Willett + Kunz corpora)",
+        "wer": "WER 8.7% (E2E)",
+        "speed": "n/r"
+      },
+      "participants": [
+        "T12△",
+        "T15△",
+        "T16△"
+      ],
+      "cross_subject": true,
+      "doi": "10.48550/arXiv.2603.13321"
     }
   ]
 }

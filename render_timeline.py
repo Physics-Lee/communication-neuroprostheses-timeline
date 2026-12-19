@@ -111,19 +111,20 @@ XSUB_LABEL = "underlined = Few-shot cross-subject generalization"
 # Starred-study criterion (2026-12-16 round; printed in-figure since
 # 2026-11-13): \u2605 prefixes the citation of every study satisfying ALL of
 # online (closed-loop) decoding, vocabulary > 71.4k word forms, decoding
-# speed > 10 wpm, and WER < 10% -- currently Fan et al., 2023 (T5), Card et
+# speed > 10 wpm, and WER < 12.8% -- currently Fan et al., 2023 (T5), Card et
 # al., 2024 (T15), Jude et al., 2026a (T17/T18), Card et al., 2026 (T15),
 # Pouratian et al., 2026 (V1/V2/V3), and Fogg et al., 2026 (T12/T15/T16/T17/
 # T21/T22; speed = the 48-64 wpm closed-loop aggregates of its Table S1).
 # The figures of merit are per participant in the sources, so the set is
-# applied as-is: Jude et al., 2026a qualifies via T18 (WER 3.4%). Willett et
-# al., 2021 misses on WER (25.1%), Nason-Tomaszewski et al., 2026 on WER
-# (35.2%), Wairagkar et al., 2026 on speed (n/r).
+# applied as-is: Jude et al., 2026a qualifies via both participants (T17
+# 12.5%, T18 3.4%). Willett et al., 2021 misses on WER (25.1%), Nason-
+# Tomaszewski et al., 2026 on WER (35.2%), Wairagkar et al., 2026 on speed
+# (n/r).
 STAR_IDS = {"fan2023", "card2024", "jude2026a", "card2026", "pouratian2026", "fogg2026"}
 # Criterion key, shown as its own framed legend box on a second legend row
 # (below the data-availability box, left-aligned with it) in both editions;
 # the bottom-left footer note was retired into this box on 2026-12-17.
-STAR_CRITERION = "Online, Vocab > 71.4k, Speed > 10 wpm, WER < 10%"
+STAR_CRITERION = "Online, Vocab > 71.4k, Speed > 10 wpm, WER < 12.8%"
 
 # Interactive-edition header (2026-11-16): this exact phrase of
 # metadata.title gets a <u> underline in the HTML <h1> (the browser-tab
@@ -1264,6 +1265,30 @@ def render_timeline(
         line_b_px = ax.transData.transform((cx, y + met_dy))[1] - 0.5 * pitch_px
         xsub_dys.append(0.5 * (line_b_px - (y_block - XSUB_GAP_PX)))
 
+    # Card backdrops: an opaque white block under each card's texts (and the
+    # cross-subject rule) so a leader line passing a neighbouring card reads
+    # as running behind it instead of striking through its glyphs. Zorder 3
+    # slots the blocks between the stems (2) and the markers (4); card text
+    # and rules stay on top (5). check_figure_overlaps() only inspects
+    # ax.texts, tick labels and legend artists, so the patches stay out of
+    # the overlap gate; rows are >= 1.45 units apart, so blocks never overlap
+    # each other or a marker. The HTML edition mirrors this with a <rect>
+    # sized from t1/t2 getBBox() as gCard's first child.
+    from matplotlib.patches import Rectangle
+    for i, _n, _xm, _cx, _y, _side, _shape, _opn, _metric in out:
+        bb1 = texts[2 * i].get_window_extent(renderer)
+        bb2 = texts[2 * i + 1].get_window_extent(renderer)
+        px_lo = min(bb1.x0, bb2.x0) - 4.0
+        px_hi = max(bb1.x1, bb2.x1) + 4.0
+        px_top = max(bb1.y1, bb2.y1) + 3.0
+        px_bot = min(bb1.y0, bb2.y0) - 3.0
+        if i in XSUB_IDX:
+            px_bot = min(px_bot, bb2.y0 - XSUB_GAP_PX - 2.0)
+        (xd_lo, y_top), (xd_hi, y_bot) = to_data.transform(
+            [(px_lo, px_top), (px_hi, px_bot)])
+        ax.add_patch(Rectangle((xd_lo, y_bot), xd_hi - xd_lo, y_top - y_bot,
+                               facecolor="white", edgecolor="none", zorder=3))
+
     if verify_overlaps:
         bad = check_figure_overlaps(fig)
         if bad:
@@ -1367,22 +1392,25 @@ FIG2_UPPER_DATA: dict[str, list[dict[str, Any]]] = {
         {"id": "kunz2025", "label": "Kunz et al., 2025 (T12/T15/T16)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Kunz et al., 2025", "is_open_vocab": False, "openness_code": 2},
         {"id": "li2025", "label": "Li et al., 2025 (T12)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Li et al., 2025", "is_open_vocab": False, "openness_code": "R"},
         {"id": "feghhi2025", "label": "Feghhi et al., 2025 (T12)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Feghhi et al., 2025", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "levin2026_speech", "label": "Levin et al., 2026 (T12/T15/T16)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Levin et al., 2026", "is_open_vocab": False, "openness_code": "P"},
-        {"id": "yzhang2026_bit", "label": "Y. Zhang et al., 2026 (T12/T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Y. Zhang et al., 2026", "is_open_vocab": False, "openness_code": "R"},
+        {"id": "levin2026_speech", "label": "Levin et al., 2026\n(T12/T15/T16)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Levin et al., 2026", "is_open_vocab": False, "openness_code": "P"},
+        {"id": "yzhang2026_bit", "label": "Y. Zhang et al., 2026\n(T12/T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Y. Zhang et al., 2026", "is_open_vocab": False, "openness_code": "R"},
         {"id": "nason2026", "label": "Nason-Tomaszewski\net al., 2026 (T16)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Nason-Tomaszewski et al., 2026", "is_open_vocab": False, "openness_code": "P"},
-        {"id": "boccato2026", "label": "Boccato et al., 2026\n(T12/T15/T16/T17)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Boccato et al., 2026", "is_open_vocab": False, "openness_code": "R"},
+        {"id": "boccato2026a", "label": "Boccato et al., 2026a\n(T12/T15/T16/T17)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Boccato et al., 2026a", "is_open_vocab": False, "openness_code": "R"},
         {"id": "jude2026a", "label": "Jude et al., 2026a (T17/T18)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Jude et al., 2026a", "is_open_vocab": False, "openness_code": 2},
         {"id": "jude2026b", "label": "Jude et al., 2026b (T17)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Jude et al., 2026b", "is_open_vocab": False, "openness_code": 2},
         {"id": "yoon2026", "label": "Yoon et al., 2026 (T12)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Yoon et al., 2026", "is_open_vocab": False, "openness_code": "P"},
         {"id": "card2026", "label": "Card et al., 2026 (T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Card et al., 2026", "is_open_vocab": False, "openness_code": 0},
         {"id": "fogg2026", "label": "Fogg et al., 2026\n(T12/T15/T16/T17/T21/T22)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Fogg et al., 2026", "is_open_vocab": False, "openness_code": "P"},
-        {"id": "zzhang2026_align", "label": "Z. Zhang et al., 2026 (T12/T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Z. Zhang et al., 2026", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "pouratian2026", "label": "Pouratian et al., 2026 (V1/V2/V3)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Pouratian et al., 2026", "is_open_vocab": False, "openness_code": 0},
+        {"id": "zzhang2026_align", "label": "Z. Zhang et al., 2026\n(T12/T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Z. Zhang et al., 2026", "is_open_vocab": False, "openness_code": "R"},
+        {"id": "pouratian2026", "label": "Pouratian et al., 2026\n(V1/V2/V3)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Pouratian et al., 2026", "is_open_vocab": False, "openness_code": 0},
+        {"id": "mccart2026", "label": "McCart et al., 2026 (T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "McCart et al., 2026", "is_open_vocab": False, "openness_code": "R"},
+        {"id": "feng2026", "label": "Feng et al., 2026 (T12/T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Feng et al., 2026", "is_open_vocab": False, "openness_code": "R"},
+        {"id": "boccato2026b", "label": "Boccato et al., 2026b\n(T12/T15/T16)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Boccato et al., 2026b", "is_open_vocab": False, "openness_code": "R"},
         {"id": "fan2023", "label": "Fan et al., 2023 (T5)", "vocab_num": 130000, "vocab_display": "130k", "study_key": "Fan et al., 2023", "is_open_vocab": False, "openness_code": 2},
         {"id": "karpowicz2024", "label": "Karpowicz et al., 2024 (T5)", "vocab_num": 130000, "vocab_display": "130k", "study_key": "Karpowicz et al., 2024", "is_open_vocab": False, "openness_code": "R"},
         {"id": "willett2021", "label": "Willett et al., 2021 (T5)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Willett et al., 2021", "is_open_vocab": True, "openness_code": 2},
         {"id": "wairagkar2025", "label": "Wairagkar et al., 2025 (T15)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Wairagkar et al., 2025", "is_open_vocab": True, "openness_code": 2},
-        {"id": "levin2026_handwriting", "label": "Levin et al., 2026 (T5/T12/T18)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Levin et al., 2026", "is_open_vocab": True, "openness_code": "P"},
+        {"id": "levin2026_handwriting", "label": "Levin et al., 2026\n(T5/T12/T18)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Levin et al., 2026", "is_open_vocab": True, "openness_code": "P"},
         {"id": "wairagkar2026", "label": "Wairagkar et al., 2026 (T15)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Wairagkar et al., 2026", "is_open_vocab": True, "openness_code": "R"},
     ],
     "panel_b_dataset_size": [
@@ -2682,7 +2710,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         <button data-mode="reflow">Reflow</button>
         <button data-mode="hide">Hide in place</button>
       </div>
-      <button id="pinned-only-btn" type="button" title="Toggle showing only the 6 studies above the eye-typing benchmark (online (closed-loop), vocabulary &gt; 71.4k, speed &gt; 10 wpm, WER &lt; 10%): Fan et al. (2023), Card et al. (2024), Jude et al. (2026a), Card et al. (2026), Pouratian et al. (2026), Fogg et al. (2026)">★ Above eye-typing benchmark: Online, Vocab &gt; 71.4k, Speed &gt; 10 wpm, WER &lt; 10%</button>
+      <button id="pinned-only-btn" type="button" title="Toggle showing only the 6 studies above the eye-typing benchmark (online (closed-loop), vocabulary &gt; 71.4k, speed &gt; 10 wpm, WER &lt; 12.8%): Fan et al. (2023), Card et al. (2024), Jude et al. (2026a), Card et al. (2026), Pouratian et al. (2026), Fogg et al. (2026)">★ Above eye-typing benchmark: Online, Vocab &gt; 71.4k, Speed &gt; 10 wpm, WER &lt; 12.8%</button>
       <div class="ext-links">
         <a href="https://github.com/Physics-Lee/communication-neuroprostheses-timeline" target="_blank" rel="noopener" class="nav-pill">GitHub Repo ↗</a>
       </div>
@@ -2850,7 +2878,7 @@ const DIMS = {
 const STAR_STUDY_IDS = new Set(__STAR_IDS__);
 // Filter state. The company-news tier starts OFF (2026-11-30 sync of the
 // paper repo's Figure 1 ruling) so the timeline opens on the citable-tiers
-// view -- peer-reviewed / preprint / conference abstract, 34 cards, 18
+// view -- peer-reviewed / preprint / conference abstract, 37 cards, 18
 // plotted participants -- matching the paper's Fig. 1 exactly; the three
 // announcements stay in the census as dimmed ghosts and return when the
 // Evidence tier "company news" chip is toggled on.
@@ -2917,6 +2945,10 @@ const nodes = STUDIES.map(rec => {
                 'stroke-width': 2.0 * PT}, gMark);
   const gStem = el('g', {class:'stem'}, layerStems);
   const gCard = el('g', {class:'card'}, layerCards);
+  // White backdrop behind the card's texts and rule: the stems layer paints
+  // first, so a leader passing a neighbouring card reads as running behind
+  // it instead of striking through its glyphs (same as the static figure).
+  const bg = el('rect', {fill:'#ffffff', stroke:'none'}, gCard);
   // Cross-subject card: the rule goes in first, under the texts (drawAll()
   // places it); it spans the trailing "(n=...)" of line B.
   let xsub = null, wLineB = 0, wCohort = 0;
@@ -2937,7 +2969,7 @@ const nodes = STUDIES.map(rec => {
     ts.textContent = ln;
     return ts;
   });
-  const rv = {rec, gMark, gStem, gCard, t1, t2, t2lines, xsub, wLineB, wCohort};
+  const rv = {rec, gMark, gStem, gCard, bg, t1, t2, t2lines, xsub, wLineB, wCohort};
   const pick = ev => { ev.stopPropagation(); selectStudy(rec.id, true); };
   gCard.addEventListener('click', pick);
   gMark.addEventListener('click', pick);
@@ -3107,6 +3139,17 @@ function drawAll(active, geomOf){
       n.xsub.setAttribute('x1', P(xR - n.wCohort)); n.xsub.setAttribute('x2', P(xR));
       n.xsub.setAttribute('y1', yr); n.xsub.setAttribute('y2', yr);
     }
+    // backdrop: cover the measured text block (plus the rule) so stems
+    // painted in the stems layer vanish behind the card
+    const b1 = n.t1.getBBox(), b2 = n.t2.getBBox();
+    const bx0 = Math.min(b1.x, b2.x) - 2, bx1 = Math.max(b1.x + b1.width, b2.x + b2.width) + 2;
+    const by0 = Math.min(b1.y, b2.y) - 2;
+    let by1 = Math.max(b1.y + b1.height, b2.y + b2.height) + 2;
+    if (n.xsub) by1 = Math.max(by1, parseFloat(n.xsub.getAttribute('y1')) + GEOM.xsub.lw);
+    n.bg.setAttribute('x', P(bx0));
+    n.bg.setAttribute('y', P(by0));
+    n.bg.setAttribute('width', P(Math.max(0, bx1 - bx0)));
+    n.bg.setAttribute('height', P(Math.max(0, by1 - by0)));
   }
 }
 
@@ -3114,7 +3157,7 @@ function drawAll(active, geomOf){
 function cardHtml(rec){
   const m = rec.metrics;
   const isStar = STAR_STUDY_IDS.has(rec.id);
-  const pinBadge = isStar ? `<span class="sc-pin" title="Above eye-typing benchmark: online (closed-loop), vocab &gt; 71.4k, speed &gt; 10 wpm, WER &lt; 10%">★ Above eye-typing</span>` : '';
+  const pinBadge = isStar ? `<span class="sc-pin" title="Above eye-typing benchmark: online (closed-loop), vocab &gt; 71.4k, speed &gt; 10 wpm, WER &lt; 12.8%">★ Above eye-typing</span>` : '';
   const dataHref = rec.data_url || (rec.data_doi ? 'https://doi.org/' + encodeURIComponent(rec.data_doi) : '');
   const links = [
     rec.doi ? `<a href="https://doi.org/${encodeURIComponent(rec.doi)}" target="_blank" rel="noopener">Paper ↗</a>` : '',
