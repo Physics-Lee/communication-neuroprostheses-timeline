@@ -102,6 +102,9 @@
   #benchbox:fullscreen #f2-svg, #benchbox:-webkit-full-screen #f2-svg, #benchbox.is-fullscreen #f2-svg {
     width: 100%; height: 100%; max-width: 100%; max-height: 100%;
   }
+  @media (max-width: 1100px) {
+    #figbox:fullscreen, #figbox:-webkit-full-screen, #figbox.is-fullscreen { padding-top: 52px; }
+  }
   #fs-btn, #f2-fs-btn { position: absolute; top: 14px; right: 16px; z-index: 10;
                         display: inline-flex; align-items: center; gap: 6px;
                         border: 1px solid var(--line); background: rgba(255, 255, 255, .92);
@@ -272,8 +275,8 @@
     <div class="bottom-row">
       <span class="mode-lbl">Layout</span>
       <div id="modebar">
-        <button data-mode="dim" class="on">Dim</button>
-        <button data-mode="reflow">Reflow</button>
+        <button data-mode="dim">Dim</button>
+        <button data-mode="reflow" class="on">Reflow</button>
         <button data-mode="hide">Hide in place</button>
       </div>
       <button id="pinned-only-btn" type="button" title="Toggle showing only the 6 studies above the eye-typing benchmark (online (closed-loop), vocabulary &gt; 71.4k, speed &gt; 10 wpm, WER &lt; 12.8%): Fan et al. (2023), Card et al. (2024), Jude et al. (2026a), Card et al. (2026), Pouratian et al. (2026), Fogg et al. (2026)">★ Above eye-typing benchmark: Online, Vocab &gt; 71.4k, Speed &gt; 10 wpm, WER &lt; 12.8%</button>
@@ -1536,8 +1539,9 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 const PT = 1.3889;                       // svg units per pt (200 dpi, 0.5 scale)
 const KX = (GEOM.sx1 - GEOM.sx0) / (GEOM.x1 - GEOM.x0);
 const KY = (GEOM.sy0 - GEOM.sy1) / (GEOM.y1 - GEOM.y0);   // negative: data grows upward
-const X = v => GEOM.sx0 + (v - GEOM.x0) * KX;
-const Y = v => GEOM.sy1 + (v - GEOM.y0) * KY;
+let spreadX = 1, spreadY = 1;
+const X = v => GEOM.sx0 + (v - GEOM.x0) * KX * spreadX;
+const Y = v => (GEOM.sy1 + (v - GEOM.y0) * KY) * spreadY;
 const COLORS = { open:'#00A087', partial:'#c07f00', closed:'#cc3324', unknown:'#7F7F7F', reanalysis:'#7B3294' };
 const AVAIL_LBL = { open:'open data', partial:'data on request', closed:'closed data',
                     unknown:'preprint', reanalysis:'reanalysis on open data' };
@@ -1587,18 +1591,17 @@ const DIMS = {
   lane: ['speech','typing','handwriting'],
 };
 const STAR_STUDY_IDS = new Set(['card2024', 'card2026', 'fan2023', 'fogg2026', 'jude2026a', 'pouratian2026']);
-// Filter state. The company-news tier starts OFF (2026-11-30 sync of the
-// paper repo's Figure 1 ruling) so the timeline opens on the citable-tiers
-// view -- peer-reviewed / preprint / conference abstract, 37 cards, 18
-// plotted participants -- matching the paper's Fig. 1 exactly; the three
-// announcements stay in the census as dimmed ghosts and return when the
-// Evidence tier "company news" chip is toggled on.
-const sel = {}; for (const d in DIMS) sel[d] = new Set(DIMS[d]);
-sel.evidence_tier.delete('news');
-const ALL_DATES = STUDIES.map(r => r.date).sort();
-const MIN_DATE = ALL_DATES[0] || '2021-01-01';
-const MAX_DATE = ALL_DATES[ALL_DATES.length - 1] || '2026-12-31';
-let searchStr = '', dateFrom = MIN_DATE, dateTo = MAX_DATE, mode = 'dim', selectedId = null, selectedPid = null, pinnedOnly = false;
+const DEFAULT_MODE = document.querySelector('#modebar button.on').dataset.mode;
+const sel = {};
+function resetFilters(){
+  for (const d in DIMS) sel[d] = new Set(DIMS[d]);
+  sel.data_availability.delete('reanalysis');
+  sel.evidence_tier.delete('news');
+}
+resetFilters();
+const MIN_DATE = '2021-01-01';
+const MAX_DATE = '2026-12-31';
+let searchStr = '', dateFrom = MIN_DATE, dateTo = MAX_DATE, mode = DEFAULT_MODE, selectedId = null, selectedPid = null, pinnedOnly = false;
 
 function matches(rec){
   if (pinnedOnly && !STAR_STUDY_IDS.has(rec.id)) return false;
@@ -1631,6 +1634,13 @@ function matches(rec){
 /* ---------- build SVG node groups ---------- */
 const svg = document.getElementById('tl-svg');
 const emptyMsg = document.getElementById('empty-msg');
+// Capture the original axes before adding dynamic layers. Always resize
+// from these coordinates so repeated full-screen transitions cannot drift.
+const baseView = svg.viewBox.baseVal;
+const baseWidth = baseView.width, baseHeight = baseView.height;
+const axisCoords = Array.from(svg.querySelectorAll(':scope > line, :scope > text, #empty-msg text'),
+  node => [node, (node.localName === 'line' ? ['x1','x2','y1','y2'] : ['x','y'])
+    .map(key => [key, Number(node.getAttribute(key))])]);
 const layerStems  = el('g', {}, null); svg.insertBefore(layerStems, emptyMsg);
 const layerMarks  = el('g', {}, null); svg.insertBefore(layerMarks, emptyMsg);
 const layerCards  = el('g', {}, null); svg.insertBefore(layerCards, emptyMsg);
@@ -1729,7 +1739,7 @@ function computeLayout(vis){
   // newest cards first (ties keep list order): the crowded recent end
   // claims the rows nearest the track
   for (const n of vis.slice().sort((a,b) => b.rec.xm - a.rec.xm)){
-    const rec = n.rec, hw = n.rec.hw;
+    const rec = n.rec, hw = n.rec.hw / spreadX;
     const pref = resolveSide(rec.lane, ordMap[rec.id]);
     const opp = pref === 'below' ? 'above' : 'below';
     // Tier 1: nearest row on side s that takes the card within 0.45 yr of
@@ -1841,15 +1851,17 @@ function drawAll(active, geomOf){
     n.gMark.setAttribute('transform', `translate(${P(X(mark.x))},${P(Y(mark.y))})`);
     const nameDy = g.side === 'above' ? 0.88 : -0.30;
     const metDy  = g.side === 'above' ? 0.30 : -0.88;
+    // Keep the three lines together even when portrait screens spread rows apart.
+    const cardY = dy => Y(g.y) + KY * dy;
     const mx = P(X(g.cx));
-    n.t1.setAttribute('x', mx); n.t1.setAttribute('y', P(Y(g.y + nameDy)));
-    n.t2.setAttribute('x', mx); n.t2.setAttribute('y', P(Y(g.y + metDy)));
+    n.t1.setAttribute('x', mx); n.t1.setAttribute('y', P(cardY(nameDy)));
+    n.t2.setAttribute('x', mx); n.t2.setAttribute('y', P(cardY(metDy)));
     n.t2lines.forEach(ts => ts.setAttribute('x', mx));
     // cross-subject rule: from the start of the trailing "(n=...)" of line B
     // to the line's right edge, GEOM.xsub.dy below the centre of line B
     if (n.xsub){
       const xR = X(g.cx) + 0.5 * n.wLineB;
-      const yr = P(Y(g.y + metDy) + 0.5 * MET_PITCH + GEOM.xsub.dy);
+      const yr = P(cardY(metDy) + 0.5 * MET_PITCH + GEOM.xsub.dy);
       n.xsub.setAttribute('x1', P(xR - n.wCohort)); n.xsub.setAttribute('x2', P(xR));
       n.xsub.setAttribute('y1', yr); n.xsub.setAttribute('y2', yr);
     }
@@ -2036,8 +2048,7 @@ function updateTotals(visNodes){
 }
 
 /* ---------- main apply ---------- */
-function apply(){
-  const visNodes = visibleNodes();
+function drawTimeline(visNodes){
   const visIds = new Set(visNodes.map(n => n.rec.id));
   const L = mode === 'reflow' ? computeLayout(visNodes) : null;
   const MARK = mode === 'reflow' ? computeMarks(visNodes, L) : null;
@@ -2058,6 +2069,11 @@ function apply(){
     }
   }
   drawAll(active, geomOf);
+  return visIds;
+}
+function apply(){
+  const visNodes = visibleNodes();
+  const visIds = drawTimeline(visNodes);
   updateTotals(visNodes);
   rebuildCards(visNodes);
   let f2VisA = 0, f2TotA = 0;
@@ -2189,7 +2205,7 @@ function syncUI(){
   document.querySelectorAll('.lg-row').forEach(row => {
     row.classList.toggle('off', !sel[row.dataset.dim].has(row.dataset.val));
   });
-  const isDateFiltered = Boolean((dateFrom && dateFrom > MIN_DATE) || (dateTo && dateTo < MAX_DATE));
+  const isDateFiltered = dateFrom !== MIN_DATE || dateTo !== MAX_DATE;
   dateWrap.classList.toggle('filtered', isDateFiltered);
   const pinBtn = document.getElementById('pinned-only-btn');
   if (pinBtn) pinBtn.classList.toggle('on', pinnedOnly);
@@ -2216,16 +2232,15 @@ document.querySelectorAll('#modebar button').forEach(b =>
     apply();
   }));
 document.getElementById('reset').addEventListener('click', () => {
-  for (const d in DIMS) sel[d] = new Set(DIMS[d]);
-  sel.evidence_tier.delete('news');   // reset returns to the Fig. 1 citable-tiers default
+  resetFilters();
   searchStr = ''; document.getElementById('search').value = '';
   selectedPid = null;
   pinnedOnly = false;
   dateFrom = MIN_DATE; dateTo = MAX_DATE;
   dateFromEl.value = MIN_DATE; dateToEl.value = MAX_DATE;
-  mode = 'dim';
+  mode = DEFAULT_MODE;
   document.querySelectorAll('#modebar button').forEach(x =>
-    x.classList.toggle('on', x.dataset.mode === 'dim'));
+    x.classList.toggle('on', x.dataset.mode === mode));
   selectStudy(null); syncUI(); apply();
 });
 /* ---------- left-to-right build reveal ---------- */
@@ -2282,6 +2297,34 @@ function isBoxFs(box){
                  box.classList.contains('is-fullscreen'));
 }
 function isFs(){ return isBoxFs(figbox) || isBoxFs(benchbox); }
+function fitTimeline(){
+  const full = isBoxFs(figbox);
+  const {width, height} = svg.getBoundingClientRect();
+  if (full && (!width || !height)) return;
+  // Expand only the dimension with spare room. Keep the label gutter,
+  // legend sizes, marker shapes and fonts at their original SVG scale.
+  const ratio = full ? width / height : baseWidth / baseHeight;
+  const w = full ? Math.max(baseWidth, baseHeight * ratio) : baseWidth;
+  const h = full ? Math.max(baseHeight, baseWidth / ratio) : baseHeight;
+  if (baseView.width === Math.fround(w) && baseView.height === Math.fround(h)) return;
+  spreadX = 1 + (w - baseWidth) / (GEOM.sx1 - GEOM.sx0);
+  spreadY = h / baseHeight;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  for (const [node, coords] of axisCoords){
+    for (const [key, v] of coords){
+      const pos = key.startsWith('y') ? v * spreadY
+        : v + Math.max(0, v - GEOM.sx0) * (spreadX - 1);
+      node.setAttribute(key, pos);
+    }
+  }
+  for (const legend of svg.querySelectorAll('.legend')){
+    const x = legend.querySelector('.frame').x.baseVal.value;
+    legend.setAttribute('transform', `translate(${(x - GEOM.sx0) * (spreadX - 1)},0)`);
+  }
+  drawTimeline(visibleNodes());
+}
+new ResizeObserver(() => { if (isBoxFs(figbox)) fitTimeline(); }).observe(svg);
+
 function syncFsUI(){
   const on1 = isBoxFs(figbox);
   fsLbl.textContent = on1 ? 'Exit full screen' : 'Full screen';
@@ -2291,6 +2334,7 @@ function syncFsUI(){
   f2FsIco.innerHTML = `<path d="${on2 ? FS_EXIT_PATH : FS_ENTER_PATH}"/>`;
   document.body.style.overflow =
     (figbox.classList.contains('is-fullscreen') || benchbox.classList.contains('is-fullscreen')) ? 'hidden' : '';
+  fitTimeline();
   if (on1 && !tlWasFs) revealTimeline();   // entering the timeline full screen replays the build
   tlWasFs = on1;
 }
