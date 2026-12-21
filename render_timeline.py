@@ -1375,6 +1375,17 @@ def render_timeline(
     return len(items), counts_summary
 
 
+# Figure 2 upper-half data, synced 2026-12-21 to the review paper's current
+# SourceData_Figure2.xlsx (20261012_Comment_on_Recent_Progress_of_Language_BCI,
+# commit 17159eb) — the same numbers the reproduction repository renders from
+# figures/results/20261124_repository_migration (reproduction_benchmark.yaml).
+# Panel (c) carries the 2026-11-26 "align Figure 2 and Table 2 WER evaluation
+# dates" round: every bar is the equal-day mean ± sample SD of daily online
+# WERs recomputed from the released decode outputs at the paper's evaluation
+# dates (full-precision values stored verbatim; the renderer prints .1f).
+# Panel (d) keeps the speeds as reported by each study (the paper's d sheet is
+# unchanged by that round), so its calibers still carry the †/‡ marks while
+# panel (c)'s no longer do.
 FIG2_UPPER_DATA: dict[str, list[dict[str, Any]]] = {
     "panel_a_vocab_funnel": [
         {"id": "angrick2024", "label": "Angrick et al., 2024 (CC01)", "vocab_num": 6, "vocab_display": "6", "study_key": "Angrick et al., 2024", "is_open_vocab": False, "openness_code": 2},
@@ -1422,22 +1433,22 @@ FIG2_UPPER_DATA: dict[str, list[dict[str, Any]]] = {
         {"id": "kunz2025", "label": "Kunz et al., 2025 (T12)", "released_sentences": 500, "sentences_display": "500", "study_key": "Kunz et al., 2025", "span_note": "1 d/sess\n12 blks\nspan 1 d", "openness_code": 2},
         {"id": "kunz2025", "label": "Kunz et al., 2025 (T15)", "released_sentences": 720, "sentences_display": "720", "study_key": "Kunz et al., 2025", "span_note": "3 d/sess\n18 blks\nspan 309 d", "openness_code": 2},
         {"id": "kunz2025", "label": "Kunz et al., 2025 (T16)", "released_sentences": 450, "sentences_display": "450", "study_key": "Kunz et al., 2025", "span_note": "2 d/sess\n14 blks\nspan 234 d", "openness_code": 2},
-        {"id": "jude2026a", "label": "Jude et al., 2026a (T17)", "released_sentences": 668, "sentences_display": "668", "study_key": "Jude et al., 2026a", "span_note": "8 d/sess\n46 blks\nspan 89 d", "openness_code": 2},
-        {"id": "jude2026a", "label": "Jude et al., 2026a (T18)", "released_sentences": 1033, "sentences_display": "1,033", "study_key": "Jude et al., 2026a", "span_note": "9 d/sess\n98 blks\nspan 119 d", "openness_code": 2},
+        {"id": "jude2026a", "label": "Jude et al., 2026a (T17)", "released_sentences": 668, "sentences_display": "668", "study_key": "Jude et al., 2026a", "span_note": "8 d/sess\n47 blks\nspan 89 d", "openness_code": 2},
+        {"id": "jude2026a", "label": "Jude et al., 2026a (T18)", "released_sentences": 1035, "sentences_display": "1,035", "study_key": "Jude et al., 2026a", "span_note": "8 d/sess\n89 blks\nspan 119 d", "openness_code": 2},
         {"id": "jude2026b", "label": "Jude et al., 2026b (T17)", "released_sentences": 3674, "sentences_display": "3,674", "study_key": "Jude et al., 2026b", "span_note": "13 d/sess\n96 blks\nspan 141 d", "openness_code": 2},
     ],
     "panel_cd_online_wer_speed": [
-        {"id": "willett2021", "label": "Willett et al., 2021 (T5)", "wer_mean": 25.1, "wer_sd": 8.6, "speed_wpm_mean": 15.4, "speed_wpm_sd": 2.2, "study_key": "Willett et al., 2021", "vocab_tag": "open", "wer_caliber": "mean\u00b1SD\u2020\n5 of 10 d", "speed_caliber": "mean\u00b1SD\u2020\n5 of 10 d", "openness_code": 2},
-        {"id": "willett2023", "label": "Willett et al., 2023 (T12)", "wer_mean": 23.9, "wer_sd": 1.8, "speed_wpm_mean": 65.3, "speed_wpm_sd": 0.9, "study_key": "Willett et al., 2023", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\u2021\n5 of 24 d", "speed_caliber": "mean\u00b1SD\u2021\n5 of 24 d", "openness_code": 2},
-        {"id": "fan2023", "label": "Fan et al., 2023 (T5)", "wer_mean": 4.0, "wer_sd": 1.2, "speed_wpm_mean": 14.6, "speed_wpm_sd": 2.2, "study_key": "Fan et al., 2023", "vocab_tag": "130k", "wer_caliber": "mean\u00b1SD\u2020\n10 of 21 d", "speed_caliber": "mean\u00b1SD\n15 eval d\n(10 released)", "openness_code": 2},
-        {"id": "card2024", "label": "Card et al., 2024 (T15)", "wer_mean": 4.9, "wer_sd": 3.3, "speed_wpm_mean": 32.5, "speed_wpm_sd": 2.7, "study_key": "Card et al., 2024", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n14 of 45 d", "speed_caliber": "mean\u00b1SD\n14 of 45 d", "openness_code": 2},
-        {"id": "wairagkar2025", "label": "Wairagkar et al., 2025 (T15)", "wer_mean": 43.8, "wer_sd": None, "speed_wpm_mean": None, "speed_wpm_sd": None, "study_key": "Wairagkar et al., 2025", "vocab_tag": "open", "wer_caliber": "listener median\n8 of 37 d", "speed_caliber": "n/r", "openness_code": 2},
-        {"id": "kunz2025", "label": "Kunz et al., 2025 (T12)", "wer_mean": 23.7, "wer_sd": 0.0, "speed_wpm_mean": None, "speed_wpm_sd": None, "study_key": "Kunz et al., 2025", "vocab_tag": "50-w", "wer_caliber": "mean\u00b1SD\u2020\n1 of 1 d", "speed_caliber": "n/r", "openness_code": 2},
-        {"id": "kunz2025", "label": "Kunz et al., 2025 (T15)", "wer_mean": 51.3, "wer_sd": 33.1, "speed_wpm_mean": None, "speed_wpm_sd": None, "study_key": "Kunz et al., 2025", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\u2020\n2 of 3 d", "speed_caliber": "n/r", "openness_code": 2},
-        {"id": "kunz2025", "label": "Kunz et al., 2025 (T16)", "wer_mean": 46.6, "wer_sd": 0.0, "speed_wpm_mean": None, "speed_wpm_sd": None, "study_key": "Kunz et al., 2025", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\u2020\n1 of 2 d", "speed_caliber": "n/r", "openness_code": 2},
-        {"id": "jude2026a", "label": "Jude et al., 2026a (T17)", "wer_mean": 12.5, "wer_sd": 2.5, "speed_wpm_mean": 6.8, "speed_wpm_sd": 1.8, "study_key": "Jude et al., 2026a", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\u2020\n6 of 8 d", "speed_caliber": "mean\u00b1SD\u2020\n6 of 8 d", "openness_code": 2},
-        {"id": "jude2026a", "label": "Jude et al., 2026a (T18)", "wer_mean": 3.4, "wer_sd": 0.8, "speed_wpm_mean": 14.0, "speed_wpm_sd": 4.5, "study_key": "Jude et al., 2026a", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\u2020\n7 of 9 d", "speed_caliber": "mean\u00b1SD\u2020\n7 of 9 d", "openness_code": 2},
-        {"id": "jude2026b", "label": "Jude et al., 2026b (T17)", "wer_mean": 66.5, "wer_sd": 18.1, "speed_wpm_mean": 34.1, "speed_wpm_sd": 7.7, "study_key": "Jude et al., 2026b", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\u2020\n7 of 13 d", "speed_caliber": "mean\u00b1SD\u2020\n7 of 13 d", "openness_code": 2},
+        {"id": "willett2021", "label": "Willett et al., 2021 (T5)", "wer_mean": 23.856230721351423, "wer_sd": 8.383983976146865, "speed_wpm_mean": 15.4, "speed_wpm_sd": 2.2, "study_key": "Willett et al., 2021", "vocab_tag": "open", "wer_caliber": "mean\u00b1SD\n5 of 10 d", "speed_caliber": "mean\u00b1SD\u2020\n5 of 10 d", "openness_code": 2},
+        {"id": "willett2023", "label": "Willett et al., 2023 (T12)", "wer_mean": 23.841040653570122, "wer_sd": 1.7945886796790445, "speed_wpm_mean": 65.3, "speed_wpm_sd": 0.9, "study_key": "Willett et al., 2023", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n5 of 24 d", "speed_caliber": "mean\u00b1SD\u2021\n5 of 24 d", "openness_code": 2},
+        {"id": "fan2023", "label": "Fan et al., 2023 (T5)", "wer_mean": 4.0181914674499195, "wer_sd": 1.198611886242901, "speed_wpm_mean": 14.6, "speed_wpm_sd": 2.2, "study_key": "Fan et al., 2023", "vocab_tag": "130k", "wer_caliber": "mean\u00b1SD\n10 of 21 d", "speed_caliber": "mean\u00b1SD\n15 eval d\n(10 released)", "openness_code": 2},
+        {"id": "card2024", "label": "Card et al., 2024 (T15)", "wer_mean": 4.873551646842313, "wer_sd": 3.287549006045797, "speed_wpm_mean": 32.5, "speed_wpm_sd": 2.7, "study_key": "Card et al., 2024", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n14 of 45 d", "speed_caliber": "mean\u00b1SD\n14 of 45 d", "openness_code": 2},
+        {"id": "wairagkar2025", "label": "Wairagkar et al., 2025 (T15)", "wer_mean": 43.75, "wer_sd": None, "speed_wpm_mean": None, "speed_wpm_sd": None, "study_key": "Wairagkar et al., 2025", "vocab_tag": "open", "wer_caliber": "listener median*\n90 trials", "speed_caliber": "n/r", "openness_code": 2},
+        {"id": "kunz2025", "label": "Kunz et al., 2025 (T12)", "wer_mean": 22.85012285012285, "wer_sd": None, "speed_wpm_mean": None, "speed_wpm_sd": None, "study_key": "Kunz et al., 2025", "vocab_tag": "50-w", "wer_caliber": "single day\n1 of 1 d", "speed_caliber": "n/r", "openness_code": 2},
+        {"id": "kunz2025", "label": "Kunz et al., 2025 (T15)", "wer_mean": 43.34498739734938, "wer_sd": 23.77911738342597, "speed_wpm_mean": None, "speed_wpm_sd": None, "study_key": "Kunz et al., 2025", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n2 of 3 d", "speed_caliber": "n/r", "openness_code": 2},
+        {"id": "kunz2025", "label": "Kunz et al., 2025 (T16)", "wer_mean": 44.39252336448598, "wer_sd": None, "speed_wpm_mean": None, "speed_wpm_sd": None, "study_key": "Kunz et al., 2025", "vocab_tag": "125k", "wer_caliber": "single day\n1 of 2 d", "speed_caliber": "n/r", "openness_code": 2},
+        {"id": "jude2026a", "label": "Jude et al., 2026a (T17)", "wer_mean": 10.517220558960716, "wer_sd": 3.110311652605213, "speed_wpm_mean": 6.8, "speed_wpm_sd": 1.8, "study_key": "Jude et al., 2026a", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n6 of 8 d", "speed_caliber": "mean\u00b1SD\u2020\n6 of 8 d", "openness_code": 2},
+        {"id": "jude2026a", "label": "Jude et al., 2026a (T18)", "wer_mean": 3.509747068899593, "wer_sd": 0.6490983995037024, "speed_wpm_mean": 14.0, "speed_wpm_sd": 4.5, "study_key": "Jude et al., 2026a", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n7 of 8 d", "speed_caliber": "mean\u00b1SD\u2020\n7 of 9 d", "openness_code": 2},
+        {"id": "jude2026b", "label": "Jude et al., 2026b (T17)", "wer_mean": 66.4803839360672, "wer_sd": 18.12429021064479, "speed_wpm_mean": 34.1, "speed_wpm_sd": 7.7, "study_key": "Jude et al., 2026b", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n4 of 13 d", "speed_caliber": "mean\u00b1SD\u2020\n8 of 13 d", "openness_code": 2},
     ],
 }
 
@@ -1604,9 +1615,9 @@ def _build_fig2_upper_svg(
         fontsize=9.8, fontweight="bold"
     )
     dagger_note = (
-        "\u2020 recomputed from released data (decode outputs / trial timing / Source Data files)\n"
-        "\u2021 digitized from the paper's figure markers\n"
-        "error bar is calculated across days"
+        "(c) equal-day mean \u00b1 sample SD of daily online WERs recomputed from released\n"
+        "decode outputs; single days have no SD; * published listener median\n"
+        "(d) speed as reported: \u2020 released trial timing, \u2021 digitized markers; whiskers: SD"
     )
     ax2.text(0.98, 0.985, dagger_note, transform=ax2.transAxes, ha="right", va="top",
              fontsize=6.0, color="#555555", linespacing="normal")

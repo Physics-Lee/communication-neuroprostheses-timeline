@@ -536,7 +536,7 @@ studies:
     descriptor: "touch typing neuroprosthesis"
     metrics:
       vocab_size: "vocab 125k"
-      sentences: "1,701 sentences (T17: 668, T18: 1,033)"
+      sentences: "1,703 sentences (T17: 668, T18: 1,035)"
       wer: "WER 12.5%/3.4%"
       speed: "110 cpm"
     participants: ["T17△", "T18▲"]
