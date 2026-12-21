@@ -1663,7 +1663,10 @@ const nodes = STUDIES.map(rec => {
   // White backdrop behind the card's texts and rule: the stems layer paints
   // first, so a leader passing a neighbouring card reads as running behind
   // it instead of striking through its glyphs (same as the static figure).
-  const bg = el('rect', {fill:'#ffffff', stroke:'none'}, gCard);
+  // The hairline stroke shows the block's extent, so the break in such a
+  // leader reads as "behind the card" rather than vanishing mid-air
+  // (2026-12-21, mirrors the static #e2e2e2 edge).
+  const bg = el('rect', {fill:'#ffffff', stroke:'#e2e2e2', 'stroke-width':0.75}, gCard);
   // Cross-subject card: the rule goes in first, under the texts (drawAll()
   // places it); it spans the trailing "(n=...)" of line B.
   let xsub = null, wLineB = 0, wCohort = 0;

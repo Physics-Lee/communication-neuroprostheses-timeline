@@ -6,3 +6,4 @@ venv/
 weekly_candidates.md
 .zcode-site/
 .zcode-site.json
+_diag/

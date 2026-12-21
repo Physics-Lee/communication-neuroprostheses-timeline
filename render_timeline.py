@@ -1267,13 +1267,16 @@ def render_timeline(
 
     # Card backdrops: an opaque white block under each card's texts (and the
     # cross-subject rule) so a leader line passing a neighbouring card reads
-    # as running behind it instead of striking through its glyphs. Zorder 3
-    # slots the blocks between the stems (2) and the markers (4); card text
-    # and rules stay on top (5). check_figure_overlaps() only inspects
-    # ax.texts, tick labels and legend artists, so the patches stay out of
-    # the overlap gate; rows are >= 1.45 units apart, so blocks never overlap
-    # each other or a marker. The HTML edition mirrors this with a <rect>
-    # sized from t1/t2 getBBox() as gCard's first child.
+    # as running behind it instead of striking through its glyphs. A hairline
+    # #e2e2e2 edge makes the block's extent visible, so the break in such a
+    # leader reads as "behind the card" rather than vanishing mid-air
+    # (2026-12-21). Zorder 3 slots the blocks between the stems (2) and the
+    # markers (4); card text and rules stay on top (5).
+    # check_figure_overlaps() only inspects ax.texts, tick labels and legend
+    # artists, so the patches stay out of the overlap gate; rows are >= 1.45
+    # units apart, so blocks never overlap each other or a marker. The HTML
+    # edition mirrors this with a <rect> (same stroke) sized from t1/t2
+    # getBBox() as gCard's first child.
     from matplotlib.patches import Rectangle
     for i, _n, _xm, _cx, _y, _side, _shape, _opn, _metric in out:
         bb1 = texts[2 * i].get_window_extent(renderer)
@@ -1287,7 +1290,8 @@ def render_timeline(
         (xd_lo, y_top), (xd_hi, y_bot) = to_data.transform(
             [(px_lo, px_top), (px_hi, px_bot)])
         ax.add_patch(Rectangle((xd_lo, y_bot), xd_hi - xd_lo, y_top - y_bot,
-                               facecolor="white", edgecolor="none", zorder=3))
+                               facecolor="white", edgecolor="#e2e2e2",
+                               linewidth=0.5, zorder=3))
 
     if verify_overlaps:
         bad = check_figure_overlaps(fig)
@@ -2959,7 +2963,10 @@ const nodes = STUDIES.map(rec => {
   // White backdrop behind the card's texts and rule: the stems layer paints
   // first, so a leader passing a neighbouring card reads as running behind
   // it instead of striking through its glyphs (same as the static figure).
-  const bg = el('rect', {fill:'#ffffff', stroke:'none'}, gCard);
+  // The hairline stroke shows the block's extent, so the break in such a
+  // leader reads as "behind the card" rather than vanishing mid-air
+  // (2026-12-21, mirrors the static #e2e2e2 edge).
+  const bg = el('rect', {fill:'#ffffff', stroke:'#e2e2e2', 'stroke-width':0.75}, gCard);
   // Cross-subject card: the rule goes in first, under the texts (drawAll()
   // places it); it spans the trailing "(n=...)" of line B.
   let xsub = null, wLineB = 0, wCohort = 0;
