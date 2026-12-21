@@ -474,6 +474,7 @@
         "T16△"
       ],
       "cross_subject": true,
+      "few_shot_cross_subject": true,
       "doi": "10.64898/2026.01.12.699110"
     },
     {
@@ -502,6 +503,7 @@
         "T18▲"
       ],
       "cross_subject": true,
+      "few_shot_cross_subject": true,
       "doi": "10.64898/2026.01.12.699110"
     },
     {
@@ -732,6 +734,7 @@
         "T22△"
       ],
       "cross_subject": true,
+      "few_shot_cross_subject": true,
       "doi": "10.64898/2026.07.23.739430"
     },
     {

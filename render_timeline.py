@@ -64,12 +64,16 @@ LANE_FS = 13.2      # bold lane names left of each track
 LANE_TOTAL_FS = 11.5  # bold blue "n = ... unique participants" per lane
 LANE_TOTAL_DY = 0.52  # its top edge sits this far below the lane track, under the
                       # lane name (static: va="top"; HTML: baseline = this + ascent)
-X1_MARGIN = 0.85    # right edge (x1), in years past the latest marker. Cards
+X1_MARGIN = 0.25    # right edge (x1), in years past the latest marker. Cards
                     # pack towards their date from either side, so this is a
-                    # cosmetic margin rather than a packing constraint (every
-                    # HTML filter view still packs near 0). Chosen 2026-12-14:
-                    # 4 speech cards sit left of their date (0.50 -> 7;
-                    # 1.00 -> the same 4, plus 0.14 yr of empty runway).
+                    # cosmetic margin rather than a packing constraint. The
+                    # figure is capped at 2027 (2027+ moves to a new figure),
+                    # so x1 never sits left of 2027.15 and the year axis always
+                    # ends on the 2027 tick -- with the current data the
+                    # light-gray runway is gone entirely (axis_end = 2027.00).
+                    # Chosen 2026-12-21 (was 0.85 since 2026-12-14): verified
+                    # with a real render plus ~88k in-page filter subsets,
+                    # zero pack fallbacks.
 # Tier-2 row choice of layout(): when no row takes a card within 0.45 yr of
 # its date, the card goes to the row with the smallest
 #     |shift| + PACK_ROW_PENALTY * row distance
@@ -95,9 +99,7 @@ LEG_X_END_FRAC = 0.455
 # it is re-anchored so the row ends at LEG_ROW_END.
 LEG7_ANCHOR = 0.519
 
-# Cross-subject cards (2026-12-16): a study flagged `cross_subject: true` in
-# studies.yaml -- one decoding model covers at least two of the participants
-# listed on its card -- gets a rule under the cohort text "(n=..., T12\u25b3/T15\u25b3)"
+# Only few-shot transfer for continuous decoding earns a cohort underline
 # at the end of line B, keyed by the seventh legend box. The rule sits
 # XSUB_GAP_PX below the two-line metric block; a card hanging above its track
 # has its leader stop XSUB_STEM_GAP short of the card row so it clears the
@@ -106,7 +108,7 @@ XSUB_LW = 2.0         # rule thickness, pt
 XSUB_GAP_PX = 7.0     # rule distance below the metric block, px at 200 DPI
 XSUB_STEM_GAP = 0.10  # leader clearance above the rule, data units
 XSUB_C = "#1a1a1a"
-XSUB_LABEL = "underlined = Few-shot cross-subject generalization"
+XSUB_LABEL = "underlined = Few-shot cross-subject generalization for continuous decoding"
 
 # Starred-study criterion (2026-12-16 round; printed in-figure since
 # 2026-11-13): \u2605 prefixes the citation of every study satisfying ALL of
@@ -496,6 +498,12 @@ def load_studies(
                 f"{entry['id']}: cross_subject needs at least two participants"
             )
 
+        few_shot = entry.get("few_shot_cross_subject", False)
+        if not isinstance(few_shot, bool) or (few_shot and not cross):
+            raise ValueError(
+                f"{entry['id']}: few_shot_cross_subject must be boolean and requires cross_subject when true"
+            )
+
         m_obj = entry["metrics"]
         if isinstance(m_obj, dict):
             missing = [k for k in required_metric_keys if k not in m_obj]
@@ -561,6 +569,7 @@ def load_studies(
             "task_instruction": task_k,
             "decoded_output": out_k,
             "cross_subject": cross,
+            "few_shot_cross_subject": few_shot,
             "speech_abilities": speech_abilities,
             "participants": list(parts),
             "unique_pids": unique_pids,
@@ -730,7 +739,7 @@ def render_timeline(
     # exactly on the 2021 tick; x0 only reserves the strip left of it that
     # holds the lane names.
     axis_x0 = 2021.0
-    x1 = max_xm + X1_MARGIN
+    x1 = max(max_xm + X1_MARGIN, 2027.15)  # never left of the 2027 tick + 0.15
     # Top-row speech cards keep left of this: it covers the tall legend boxes
     # (see LEG_X_END_FRAC above); the legend ROW itself ends far right of it.
     LEG_X_END = x0 + LEG_X_END_FRAC * (x1 - x0)
@@ -741,15 +750,19 @@ def render_timeline(
     yax = -3.50
     # Year axis: starts exactly on the 2021 tick. The dark segment covers the
     # whole dated years (2021 through the last full year before vis_end); a
-    # light-gray "runway" then runs to axis_end, X1_MARGIN - 0.15 past the
-    # last marker. Runway ticks/labels are light gray to mark undated space.
-    # Early in a new year the latest paper can sit less than X1_MARGIN - 0.15
-    # past the year boundary: the axis then stops short of where the dark
-    # segment would end, so the dark end is clamped to the axis end.
+    # light-gray "runway" then runs to axis_end when axis_end sits past it --
+    # zero-length since 2026-12-21, when X1_MARGIN dropped to 0.25 and x1 was
+    # floored so the axis ends exactly on the 2027 tick. Runway ticks/labels
+    # are light gray to mark undated space. Early in a new year the latest
+    # paper can sit less than X1_MARGIN - 0.15 past the year boundary: the
+    # axis then stops short of where the dark segment would end, so the dark
+    # end is clamped to the axis end.
     axis_end = x1 - 0.15
     axis_dark_end = min(float(int(vis_end)), axis_end)
     ax.plot([axis_x0, axis_dark_end], [yax, yax], color="#3a3a3a", lw=1.2, zorder=3)
-    ax.plot([axis_dark_end, axis_end], [yax, yax], color="#b8b8b8", lw=1.2, zorder=3)
+    if axis_end > axis_dark_end + 1e-9:
+        ax.plot([axis_dark_end, axis_end], [yax, yax],
+                color="#b8b8b8", lw=1.2, zorder=3)
     for yr in range(int(axis_x0), int(axis_end) + 1):
         c = "#3a3a3a" if yr <= axis_dark_end else "#9aa3af"
         ax.plot([yr, yr], [yax, yax - 0.15], color=c, lw=1.2, zorder=3)
@@ -758,7 +771,9 @@ def render_timeline(
 
     TRACKS = {LANE_SPEECH: 18.28, LANE_TYPE: 5.75, LANE_HAND: -0.85}
     for lane, ty in TRACKS.items():
-        ax.hlines(ty, axis_x0, x1, color="#d3d3d3", lw=1.3, zorder=1)
+        # tracks end on the 2027 tick together with the year axis
+        # (2026-12-21): x1 is now only the xlim right edge
+        ax.hlines(ty, axis_x0, axis_end, color="#d3d3d3", lw=1.3, zorder=1)
         ax.text(x0 - 0.18, ty, lane.capitalize(), ha="right", va="center",
                 fontsize=LANE_FS, fontweight="bold", color="#404040")
 
@@ -768,7 +783,10 @@ def render_timeline(
         LANE_TYPE:   {"above": [7.15],       "below": [4.35]},
         LANE_HAND:   {"above": [0.29, 1.82], "below": [-1.99]},
     }
-    GAP, PADX_L, PADX_R, MAXSHIFT = 0.13, x0 + 0.15, x1 - 0.12, 2.05
+    # Packing span matches the drawn span exactly: PADX_L sits on the 2021
+    # tick, PADX_R on the 2027 tick (axis_end), so no card ink passes either
+    # end of the drawn axis.
+    GAP, PADX_L, PADX_R, MAXSHIFT = 0.13, x0 + 0.15, axis_end, 2.05
 
     SIDE, MARK = {}, {}
     counts = {lane: 0 for lane in ROWS}
@@ -950,7 +968,7 @@ def render_timeline(
         return out
 
     # Cards that carry the cross-subject rule under their cohort text.
-    XSUB_IDX = {rec["idx"] for rec in study_records if rec.get("cross_subject")}
+    XSUB_IDX = {rec["idx"] for rec in study_records if rec.get("few_shot_cross_subject")}
 
     def draw(
         out: list[tuple[int, str, float, float, float, str, str, str, str]]
@@ -2293,12 +2311,14 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
     s.append(f'<rect x="0" y="0" width="{geom["sx1"] + 8:.0f}" height="{geom["sy1"] + 8:.0f}" fill="#ffffff"/>')
 
     # Year axis: starts exactly on the 2021 tick; dark through the last full
-    # dated year, then a light-gray runway to axis_end
+    # dated year, then a light-gray runway to axis_end (skipped when the two
+    # meet on the 2027 tick, the case since 2026-12-21)
     ax0, ax_dark, ax_end = geom["axis_x0"], geom["axis_dark_end"], geom["axis_end"]
     s.append(f'<line x1="{X(ax0):.1f}" y1="{Y(geom["yax"]):.1f}" '
              f'x2="{X(ax_dark):.1f}" y2="{Y(geom["yax"]):.1f}" stroke="#6b7280" stroke-width="{SW(1.2)}"/>')
-    s.append(f'<line x1="{X(ax_dark):.1f}" y1="{Y(geom["yax"]):.1f}" '
-             f'x2="{X(ax_end):.1f}" y2="{Y(geom["yax"]):.1f}" stroke="#c3c9d1" stroke-width="{SW(1.2)}"/>')
+    if ax_end > ax_dark + 1e-9:
+        s.append(f'<line x1="{X(ax_dark):.1f}" y1="{Y(geom["yax"]):.1f}" '
+                 f'x2="{X(ax_end):.1f}" y2="{Y(geom["yax"]):.1f}" stroke="#c3c9d1" stroke-width="{SW(1.2)}"/>')
     for yr in range(int(ax0), int(ax_end) + 1):
         runway = yr > ax_dark
         s.append(f'<line x1="{X(yr):.1f}" y1="{Y(geom["yax"]):.1f}" '
@@ -2307,10 +2327,10 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
         s.append(f'<text x="{X(yr):.1f}" y="{Y(-4.13):.1f}" font-size="{YEAR_FS * PT:.1f}" fill="{"#9aa3af" if runway else "#6b7280"}" '
                  f'text-anchor="middle" dominant-baseline="central">{yr}</text>')
 
-    # Lane tracks
+    # Lane tracks (end on the 2027 tick with the year axis, 2026-12-21)
     lane_label = {"speech": "Speech", "typing": "Typing", "handwriting": "Handwriting"}
     for lane, ty in geom["tracks"].items():
-        s.append(f'<line x1="{X(geom["axis_x0"]):.1f}" y1="{Y(ty):.1f}" x2="{X(geom["x1"]):.1f}" '
+        s.append(f'<line x1="{X(geom["axis_x0"]):.1f}" y1="{Y(ty):.1f}" x2="{X(geom["axis_end"]):.1f}" '
                  f'y2="{Y(ty):.1f}" stroke="#e2e6ec" stroke-width="{SW(1.6)}"/>')
         s.append(f'<text x="{X(geom["x0"] - 0.18):.1f}" y="{Y(ty):.1f}" font-size="{LANE_FS * PT:.1f}" '
                  f'font-weight="bold" fill="#4b5563" text-anchor="end" dominant-baseline="central">'
@@ -2392,7 +2412,7 @@ def _build_chrome_svg(geom: dict[str, Any]) -> str:
             ("hollow-pentagon", "#1a1a1a", "brain-to-text", "text"),
         ]),
         ("model_scope", "Cross-Subject", [
-            ("rule", XSUB_C, XSUB_LABEL, "cross"),
+            ("rule", XSUB_C, XSUB_LABEL, "few"),
         ]),
         # display-only key on the second legend row: the pinned-study
         # criterion (toggle it with the pinned-only button above the figure)
@@ -2884,10 +2904,7 @@ const DIMS = {
   speech_ability: ['intact','paralysis'],
   task_instruction: ['inner','intended'],
   evidence_tier: ['peer','preprint','abstract','news'],
-  /* model scope: one decoder shared by >= 2 of the card's participants
-     (cross_subject: true -> cohort text underlined) vs. one model per
-     participant */
-  model_scope: ['cross','single'],
+  model_scope: ['few','cross','single'],
   lane: ['speech','typing','handwriting'],
 };
 const STAR_STUDY_IDS = new Set(__STAR_IDS__);
@@ -2911,7 +2928,7 @@ function matches(rec){
   if (!sel.electrode.has(rec.electrode)) return false;
   if (!sel.evidence_tier.has(rec.evidence_tier)) return false;
   if (!sel.lane.has(rec.lane)) return false;
-  if (!sel.model_scope.has(rec.cross_subject ? 'cross' : 'single')) return false;
+  if (!sel.model_scope.has(rec.few_shot_cross_subject ? 'few' : rec.cross_subject ? 'cross' : 'single')) return false;
   const dsel = sel.decoded_output;
   if (rec.decoded_output === 'both' ? dsel.size === 0 : !dsel.has(rec.decoded_output)) return false;
   const tsel = sel.task_instruction;
@@ -2926,7 +2943,7 @@ function matches(rec){
   if (searchStr){
     const hay = (rec.citation + ' ' + rec.id + ' ' + rec.participants.join(' ') + ' ' +
                  rec.descriptor + ' ' + (rec.metrics.sentences || '') +
-                 (rec.cross_subject ? ' cross-subject' : '')).toLowerCase();
+                 (rec.few_shot_cross_subject ? ' few-shot cross-subject continuous decoding' : rec.cross_subject ? ' cross-subject' : '')).toLowerCase();
     if (!hay.includes(searchStr)) return false;
   }
   return true;
@@ -2970,7 +2987,7 @@ const nodes = STUDIES.map(rec => {
   // Cross-subject card: the rule goes in first, under the texts (drawAll()
   // places it); it spans the trailing "(n=...)" of line B.
   let xsub = null, wLineB = 0, wCohort = 0;
-  if (rec.cross_subject){
+  if (rec.few_shot_cross_subject){
     const lineB = rec.metric_line.split('\n').pop();
     wLineB = textWidth(lineB);
     wCohort = textWidth(lineB.slice(lineB.lastIndexOf('(n=')));
@@ -3197,8 +3214,9 @@ function cardHtml(rec){
     <div class="sc-parts"><span class="plabel">PARTICIPANTS (n=${rec.n_count})</span>&ensp;${rec.participants.map(esc).join(' · ')}</div>
     <div class="sc-parts"><span class="plabel">TASK</span>&ensp;${TASK_LBL[rec.task_instruction]}</div>
     <div class="sc-parts"><span class="plabel">OUTPUT</span>&ensp;${OUT_LBL[rec.decoded_output]}</div>
-    <div class="sc-parts"><span class="plabel">SCOPE</span>&ensp;${rec.cross_subject
-      ? 'few-shot cross-subject generalization (underlined on the timeline)'
+    <div class="sc-parts"><span class="plabel">SCOPE</span>&ensp;${rec.few_shot_cross_subject
+      ? 'few-shot cross-subject generalization for continuous decoding (underlined on the timeline)'
+      : rec.cross_subject ? 'other cross-subject model'
       : 'one decoder per participant'}</div>
     <div class="sc-links">${links}</div>`;
 }
@@ -3425,7 +3443,8 @@ const GROUPS = [
     {v:'intact', label:'can speak naturally', glyph:'▲'},
     {v:'paralysis', label:'vocal paralysis', glyph:'△'}]},
   {dim:'model_scope', title:'Cross-subject', opts:[
-    {v:'cross', label:'few-shot cross-subject'},
+    {v:'few', label:'few-shot continuous decoding'},
+    {v:'cross', label:'other cross-subject models'},
     {v:'single', label:'per-participant model'}]},
   {dim:'lane', title:'Modality', opts:[
     {v:'speech', label:'speech'},

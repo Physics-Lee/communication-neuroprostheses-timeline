@@ -32,13 +32,14 @@
 # Model scope (2026-12-16), an optional boolean per study card:
 #   cross_subject     : true only when ONE decoding model covers at least two of
 #                       the participants listed on the card (trained jointly, or
-#                       trained on some and evaluated on the others). Draws a
-#                       rule under the cohort text "(n=..., T12△/T15△)" at the
-#                       end of the card's second metric line. Absent / false =
+#                       trained on some and evaluated on the others). Absent / false =
 #                       one model per participant -- which also covers models
 #                       that were merely pre-trained on other participants or
 #                       species, ensembles of per-participant models, and
 #                       cross-day models within one participant.
+#   few_shot_cross_subject: underline only for demonstrated few-shot transfer
+#                       to new users on continuous decoding tasks. Requires
+#                       cross_subject: true. Defaults to false.
 # ============================================================================
 
 metadata:
@@ -437,6 +438,7 @@ studies:
       speed: "n/r"
     participants: ["T12△", "T15△", "T16△"]
     cross_subject: true
+    few_shot_cross_subject: true
     doi: "10.64898/2026.01.12.699110"
 
   - id: levin2026_handwriting
@@ -459,6 +461,7 @@ studies:
       speed: "n/r"
     participants: ["T5▲", "T12△", "T18▲"]
     cross_subject: true
+    few_shot_cross_subject: true
     doi: "10.64898/2026.01.12.699110"
 
   - id: yzhang2026_bit
@@ -651,6 +654,7 @@ studies:
       speed: "48-64 wpm"
     participants: ["T12△", "T15△", "T16△", "T17△", "T21△", "T22△"]
     cross_subject: true
+    few_shot_cross_subject: true
     doi: "10.64898/2026.07.23.739430"
 
   - id: zzhang2026_align
