@@ -29,7 +29,8 @@
         "T5▲"
       ],
       "doi": "10.1038/s41586-021-03506-2",
-      "data_doi": "10.5061/dryad.wh70rxwmv"
+      "data_doi": "10.5061/dryad.wh70rxwmv",
+      "data_gb": 1.41
     },
     {
       "id": "moses2021",
@@ -126,7 +127,8 @@
         "T12△"
       ],
       "doi": "10.1038/s41586-023-06377-x",
-      "data_doi": "10.5061/dryad.x69p8czpq"
+      "data_doi": "10.5061/dryad.x69p8czpq",
+      "data_gb": 80.4
     },
     {
       "id": "angrick2024",
@@ -151,7 +153,8 @@
         "CC01△"
       ],
       "doi": "10.1038/s41598-024-60277-2",
-      "data_url": "https://osf.io/49rt7/"
+      "data_url": "https://osf.io/49rt7/",
+      "data_gb": 4.06
     },
     {
       "id": "fan2023",
@@ -176,7 +179,8 @@
         "T5▲"
       ],
       "doi": "10.52202/075280-1831",
-      "data_doi": "10.5061/dryad.hqbzkh1p6"
+      "data_doi": "10.5061/dryad.hqbzkh1p6",
+      "data_gb": 3.57
     },
     {
       "id": "wandelt2024",
@@ -202,7 +206,8 @@
         "P2▲"
       ],
       "doi": "10.1038/s41562-024-01867-y",
-      "data_doi": "10.5281/zenodo.10697024"
+      "data_doi": "10.5281/zenodo.10697024",
+      "data_gb": 7.69
     },
     {
       "id": "silva2024b",
@@ -251,7 +256,8 @@
         "T15△"
       ],
       "doi": "10.1056/NEJMoa2314132",
-      "data_doi": "10.5061/dryad.dncjsxm85"
+      "data_doi": "10.5061/dryad.dncjsxm85",
+      "data_gb": 11.59
     },
     {
       "id": "feng2024",
@@ -348,7 +354,8 @@
         "T15△"
       ],
       "doi": "10.1038/s41586-025-09127-3",
-      "data_doi": "10.5061/dryad.2280gb64f"
+      "data_doi": "10.5061/dryad.2280gb64f",
+      "data_gb": 26.87
     },
     {
       "id": "xu2025",
@@ -399,7 +406,8 @@
         "T16△"
       ],
       "doi": "10.1016/j.cell.2025.06.015",
-      "data_doi": "10.5061/dryad.gf1vhhn1j"
+      "data_doi": "10.5061/dryad.gf1vhhn1j",
+      "data_gb": 10.8
     },
     {
       "id": "li2025",
@@ -607,7 +615,8 @@
         "T18▲"
       ],
       "doi": "10.1038/s41593-026-02218-y",
-      "data_doi": "10.5061/dryad.cz8w9gjjk"
+      "data_doi": "10.5061/dryad.cz8w9gjjk",
+      "data_gb": 38.02
     },
     {
       "id": "jude2026b",
@@ -632,7 +641,8 @@
         "T17△"
       ],
       "doi": "10.1016/j.celrep.2026.117162",
-      "data_doi": "10.5061/dryad.vq83bk481"
+      "data_doi": "10.5061/dryad.vq83bk481",
+      "data_gb": 18.98
     },
     {
       "id": "yoon2026",
@@ -1010,6 +1020,296 @@
       ],
       "cross_subject": true,
       "doi": "10.48550/arXiv.2603.13321"
+    }
+  ],
+  "open_datasets": [
+    {
+      "id": "srinivasan2026",
+      "group": "bg",
+      "citation": "Srinivasan et al., 2026",
+      "ref": "10.1038/s41467-026-71284-4",
+      "modality": "Utah",
+      "etiology": "ALS / stroke",
+      "pids": "T15△, T16△",
+      "n": "2",
+      "speed": "n/r",
+      "wer": "3%",
+      "vocab": "6",
+      "gb": 2.47,
+      "link_label": "Dryad",
+      "link": "https://doi.org/10.5061/dryad.2547d7x5w"
+    },
+    {
+      "id": "willsey2025",
+      "group": "bg",
+      "citation": "Willsey et al., 2025",
+      "ref": "10.1101/2024.02.06.578107",
+      "modality": "Utah",
+      "etiology": "SCI",
+      "pids": "T5▲",
+      "n": "1",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 0.18,
+      "link_label": "Dryad",
+      "link": "https://doi.org/10.5061/dryad.1jwstqk4f"
+    },
+    {
+      "id": "shah2025",
+      "group": "bg",
+      "citation": "Shah et al., 2025",
+      "ref": "10.1101/2023.10.11.561982",
+      "modality": "Utah",
+      "etiology": "SCI",
+      "pids": "T5▲, T11△",
+      "n": "2",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 0.59,
+      "link_label": "figshare",
+      "link": "https://doi.org/10.6084/m9.figshare.28396166"
+    },
+    {
+      "id": "vargasirwin2025",
+      "group": "bg",
+      "citation": "Vargas-Irwin et al., 2025",
+      "ref": "10.1101/2024.08.23.608325",
+      "modality": "Utah",
+      "etiology": "SCI",
+      "pids": "T5▲, T11△",
+      "n": "2",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 1.72,
+      "link_label": "Dryad",
+      "link": "https://doi.org/10.5061/dryad.cvdncjtcq"
+    },
+    {
+      "id": "gusman2025",
+      "group": "bg",
+      "citation": "Gusman et al., 2025",
+      "ref": "10.1101/2024.09.17.24313659",
+      "modality": "Utah",
+      "etiology": "SCI",
+      "pids": "T5▲, T11△",
+      "n": "2",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 8.23,
+      "link_label": "Dryad",
+      "link": "https://doi.org/10.5061/dryad.98sf7m0v1"
+    },
+    {
+      "id": "deo2024",
+      "group": "bg",
+      "citation": "Deo et al., 2024",
+      "ref": "10.1038/s41598-024-51617-3",
+      "modality": "Utah",
+      "etiology": "SCI",
+      "pids": "T5▲",
+      "n": "1",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 0.28,
+      "link_label": "Dryad",
+      "link": "https://doi.org/10.5061/dryad.sn02v6xbb"
+    },
+    {
+      "id": "singerclark2025",
+      "group": "bg",
+      "citation": "Singer-Clark et al., 2025",
+      "ref": "10.1088/1741-2552/add0e5",
+      "modality": "Utah",
+      "etiology": "ALS",
+      "pids": "T15△",
+      "n": "1",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 1.47,
+      "link_label": "Dryad",
+      "link": "https://doi.org/10.5061/dryad.prr4xgxzq"
+    },
+    {
+      "id": "karpowicz2025",
+      "group": "bg",
+      "citation": "Karpowicz et al., 2025",
+      "ref": "10.1101/2022.04.06.487388",
+      "modality": "Utah",
+      "etiology": "SCI",
+      "pids": "T11△",
+      "n": "1",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 0.25,
+      "link_label": "Dryad",
+      "link": "https://doi.org/10.5061/dryad.q83bk3jtp"
+    },
+    {
+      "id": "wilson2025",
+      "group": "bg",
+      "citation": "Wilson et al., 2025",
+      "ref": "10.1101/2023.02.03.527022",
+      "modality": "Utah",
+      "etiology": "SCI",
+      "pids": "T5▲, T11△",
+      "n": "2",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 1.69,
+      "link_label": "Dryad",
+      "link": "https://doi.org/10.5061/dryad.1jwstqk6g"
+    },
+    {
+      "id": "pun2024",
+      "group": "bg",
+      "citation": "Pun et al., 2024",
+      "ref": "10.1101/2024.02.29.582733",
+      "modality": "Utah",
+      "etiology": "SCI",
+      "pids": "T5▲, T11△",
+      "n": "2",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 0.41,
+      "link_label": "Dryad",
+      "link": "https://doi.org/10.5061/dryad.n2z34tn5s"
+    },
+    {
+      "id": "hahn2026",
+      "group": "bg",
+      "citation": "Hahn et al., 2026",
+      "ref": "10.1038/s41591-026-04530-3",
+      "modality": "Utah",
+      "etiology": "ALS / SCI / stroke",
+      "pids": "14 early participants (S1-T11)",
+      "n": "14",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 84.73,
+      "link_label": "Dryad",
+      "link": "https://doi.org/10.5061/dryad.x0k6djj1h"
+    },
+    {
+      "id": "ali2024",
+      "group": "bg",
+      "citation": "Ali et al., 2024",
+      "ref": "10.1101/2023.08.08.552473",
+      "modality": "Utah",
+      "etiology": "SCI",
+      "pids": "T11△",
+      "n": "1",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 0.22,
+      "link_label": "Zenodo",
+      "link": "https://zenodo.org/records/10547705"
+    },
+    {
+      "id": "rigottithompson2026",
+      "group": "bg",
+      "citation": "Rigotti-Thompson et al., 2026",
+      "ref": "10.1016/j.cub.2026.07.040",
+      "modality": "Utah",
+      "etiology": "SCI / stroke",
+      "pids": "T5▲, T11△, T16△",
+      "n": "3",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 1.54,
+      "link_label": "Dryad",
+      "link": "https://doi.org/10.5061/dryad.brv15dvr9"
+    },
+    {
+      "id": "deo2026",
+      "group": "bg",
+      "citation": "Deo et al., 2026",
+      "ref": "10.1038/s41586-026-10653-x",
+      "modality": "Utah",
+      "etiology": "SCI / ALS / stroke",
+      "pids": "T5▲, T11△, T12△, T15△, T16△, T17△",
+      "n": "6",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 0.38,
+      "link_label": "Dryad",
+      "link": "https://doi.org/10.5061/dryad.mpg4f4rg5"
+    },
+    {
+      "id": "verzhbinsky2023",
+      "group": "bg",
+      "citation": "Verzhbinsky et al., 2023",
+      "ref": "10.1101/2023.05.20.541588",
+      "modality": "ECoG",
+      "etiology": "stroke",
+      "pids": "B1△",
+      "n": "1",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 44.1,
+      "link_label": "Zenodo",
+      "link": "https://zenodo.org/records/10183659"
+    },
+    {
+      "id": "nason_t16_words",
+      "group": "bg",
+      "citation": "Nason-Tomaszewski et al., 2024",
+      "ref": "10.5281/zenodo.11397392",
+      "modality": "Utah",
+      "etiology": "stroke",
+      "pids": "T16△",
+      "n": "1",
+      "speed": "n/r",
+      "wer": "n/r",
+      "vocab": "n/r",
+      "gb": 0.13,
+      "link_label": "Zenodo",
+      "link": "https://zenodo.org/records/11397392"
+    },
+    {
+      "id": "brain2qwerty2026",
+      "group": "xsubj",
+      "citation": "Lévy et al., 2026 (Brain2Qwerty)",
+      "ref": "10.1038/s41593-026-02303-2",
+      "modality": "MEG/EEG",
+      "etiology": "able-bodied",
+      "pids": "35 able-bodied (Spanish)",
+      "n": "35",
+      "speed": "n/r",
+      "wer": "CER 29%/65% (MEG/EEG)",
+      "vocab": "open",
+      "gb": 280,
+      "link_label": "HF",
+      "link": "https://huggingface.co/datasets/bcbl190626/SpanishBCBL"
+    },
+    {
+      "id": "sivakumar2024",
+      "group": "xsubj",
+      "citation": "Sivakumar et al., 2024 (emg2qwerty)",
+      "ref": "10.52202/079017-2899",
+      "modality": "sEMG",
+      "etiology": "able-bodied",
+      "pids": "108 able-bodied users",
+      "n": "108",
+      "speed": "n/r",
+      "wer": "CER 55.4% → 6.95%",
+      "vocab": "open",
+      "gb": 308.4,
+      "link_label": "S3",
+      "link": "https://fb-ctrl-oss.s3.amazonaws.com/emg2qwerty/emg2qwerty-data-2021-08.tar.gz"
     }
   ]
 }

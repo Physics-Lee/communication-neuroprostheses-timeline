@@ -504,6 +504,11 @@ def load_studies(
                 f"{entry['id']}: few_shot_cross_subject must be boolean and requires cross_subject when true"
             )
 
+        # Open-data table (interactive HTML): public deposit size, decimal GB.
+        data_gb = entry.get("data_gb")
+        if data_gb is not None:
+            data_gb = float(data_gb)
+
         m_obj = entry["metrics"]
         if isinstance(m_obj, dict):
             missing = [k for k in required_metric_keys if k not in m_obj]
@@ -579,7 +584,26 @@ def load_studies(
             "data_doi": str(entry.get("data_doi", "")).strip(),
             "data_url": str(entry.get("data_url", "")).strip(),
             "url": str(entry.get("url", "")).strip(),
+            "data_gb": data_gb,
         })
+
+    # "Open Data" table rows beyond Fig. 1 (interactive HTML): open releases
+    # outside the timeline that still benefit communication neuroprostheses.
+    # Mirrors the studies.yaml `open_datasets` section; validated fail-fast.
+    open_datasets = []
+    for row in doc.get("open_datasets") or []:
+        rid = str(row.get("id") or row.get("citation") or "<unnamed>")
+        required = ("group", "citation", "modality", "etiology", "pids", "n",
+                    "speed", "wer", "vocab", "gb", "link_label", "link")
+        missing = [k for k in required if k not in row]
+        if missing:
+            raise ValueError(f"open_datasets {rid}: missing keys {missing}")
+        if row["group"] not in ("bg", "xsubj"):
+            raise ValueError(
+                f"open_datasets {rid}: invalid group {row['group']!r} (expected bg | xsubj)")
+        if row["gb"] is not None:
+            row = {**row, "gb": float(row["gb"])}
+        open_datasets.append(row)
 
     counts_summary = {
         "lane_totals": {
@@ -589,6 +613,7 @@ def load_studies(
         "total_unique": len(all_participants),
         "aliases": aliases,
         "study_records": study_records,
+        "open_datasets": open_datasets,
         "metadata": meta,
     }
     return items, counts_summary
@@ -1474,168 +1499,12 @@ FIG2_UPPER_DATA: dict[str, list[dict[str, Any]]] = {
     ],
 }
 
-# 2026-12-22: Public-deposit sizes (decimal GB) for the Fig. 1 open-data
-# studies, consumed by the interactive edition's "Open Data" table (Fig. 1
-# group block). Sources: 20260917_BrainGate/timeline_of_open_datasets/
-# papers.yaml (Dryad / Zenodo API-verified 2026-11-18); Zenodo 10697024
-# (Wandelt et al., 2024) re-queried and the OSF view-only deposit 49rt7
-# (Angrick et al., 2024) tree-walked via the OSF API on 2026-12-22. Keys are
-# studies.yaml ids; studies without a key render as "n/r".
-OPEN_DATA_GB = {
-    "willett2021": 1.41,     # Dryad wh70rxwmv
-    "willett2023": 80.4,     # Dryad x69p8czpq
-    "angrick2024": 4.06,     # OSF 49rt7 (view-only)
-    "fan2023": 3.57,         # Dryad hqbzkh1p6
-    "wandelt2024": 7.69,     # Zenodo 10697024
-    "card2024": 11.59,       # Dryad dncjsxm85
-    "wairagkar2025": 26.87,  # Dryad 2280gb64f
-    "kunz2025": 10.80,       # Dryad gf1vhhn1j
-    "jude2026a": 38.02,      # Dryad cz8w9gjjk
-    "jude2026b": 18.98,      # Dryad vq83bk481
-}
-
-# 2026-12-22: Open releases outside Fig. 1 that can still benefit
-# communication neuroprostheses -- the non-Fig-1 group blocks of the
-# interactive edition's "Open Data" table. Group "bg" rows come from the
-# BrainGate open-datasets tally (20260917_BrainGate/
-# timeline_of_open_datasets/papers.yaml; Dryad / Zenodo / figshare
-# API-verified 2026-11-18, Jacques & Nason-Tomaszewski Zenodo 11397392
-# re-queried 2026-12-22); group "xsubj" rows are the open code/data rows of
-# the review paper's Table 4 (cross-subject few-/zero-shot generalization,
-# 20261012_Comment_on_Recent_Progress_of_Language_BCI latex/main.tex
-# tab:crosssubject). Study links use the journal DOI when verified, else the
-# preprint DOI. gb=None renders as "n/r".
-OPEN_EXTRA_DATASETS = [
-    # --- BrainGate companion datasets (open, outside Fig. 1) ---
-    # modality = electrode type (Utah / ECoG / sEMG / audio / EEG-MEG);
-    # etiology follows participants.yaml for pids in this repo's cohort and
-    # the BrainGate tally otherwise (T11 = C4 SCI AIS-B; the pre-T12
-    # early-14 cohort mixes ALS, SCI and pontine stroke).
-    {"group": "bg", "id": "srinivasan2026",
-     "citation": "Srinivasan et al., 2026",
-     "ref": "10.1038/s41467-026-71284-4",
-     "modality": "Utah", "etiology": "ALS / stroke",
-     "pids": "T15\u25b3, T16\u25b3", "n": "2", "speed": "n/r",
-     "wer": "3%", "vocab": "6",
-     "gb": 2.47, "link_label": "Dryad", "link": "https://doi.org/10.5061/dryad.2547d7x5w"},
-    {"group": "bg", "id": "willsey2025",
-     "citation": "Willsey et al., 2025",
-     "ref": "10.1101/2024.02.06.578107",
-     "modality": "Utah", "etiology": "SCI",
-     "pids": "T5\u25b2", "n": "1", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 0.18, "link_label": "Dryad", "link": "https://doi.org/10.5061/dryad.1jwstqk4f"},
-    {"group": "bg", "id": "shah2025",
-     "citation": "Shah et al., 2025",
-     "ref": "10.1101/2023.10.11.561982",
-     "modality": "Utah", "etiology": "SCI",
-     "pids": "T5\u25b2, T11\u25b3", "n": "2", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 0.59, "link_label": "figshare", "link": "https://doi.org/10.6084/m9.figshare.28396166"},
-    {"group": "bg", "id": "vargasirwin2025",
-     "citation": "Vargas-Irwin et al., 2025",
-     "ref": "10.1101/2024.08.23.608325",
-     "modality": "Utah", "etiology": "SCI",
-     "pids": "T5\u25b2, T11\u25b3", "n": "2", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 1.72, "link_label": "Dryad", "link": "https://doi.org/10.5061/dryad.cvdncjtcq"},
-    {"group": "bg", "id": "gusman2025",
-     "citation": "Gusman et al., 2025",
-     "ref": "10.1101/2024.09.17.24313659",
-     "modality": "Utah", "etiology": "SCI",
-     "pids": "T5\u25b2, T11\u25b3", "n": "2", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 8.23, "link_label": "Dryad", "link": "https://doi.org/10.5061/dryad.98sf7m0v1"},
-    {"group": "bg", "id": "deo2024",
-     "citation": "Deo et al., 2024",
-     "ref": "",
-     "modality": "Utah", "etiology": "SCI",
-     "pids": "T5\u25b2", "n": "1", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 0.28, "link_label": "Dryad", "link": "https://doi.org/10.5061/dryad.sn02v6xbb"},
-    {"group": "bg", "id": "singerclark2025",
-     "citation": "Singer-Clark et al., 2025",
-     "ref": "10.1088/1741-2552/add0e5",
-     "modality": "Utah", "etiology": "ALS",
-     "pids": "T15\u25b3", "n": "1", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 1.47, "link_label": "Dryad", "link": "https://doi.org/10.5061/dryad.prr4xgxzq"},
-    {"group": "bg", "id": "karpowicz2025",
-     "citation": "Karpowicz et al., 2025",
-     "ref": "10.1101/2022.04.06.487388",
-     "modality": "Utah", "etiology": "SCI",
-     "pids": "T11\u25b3", "n": "1", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 0.25, "link_label": "Dryad", "link": "https://doi.org/10.5061/dryad.q83bk3jtp"},
-    {"group": "bg", "id": "wilson2025",
-     "citation": "Wilson et al., 2025",
-     "ref": "10.1101/2023.02.03.527022",
-     "modality": "Utah", "etiology": "SCI",
-     "pids": "T5\u25b2, T11\u25b3", "n": "2", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 1.69, "link_label": "Dryad", "link": "https://doi.org/10.5061/dryad.1jwstqk6g"},
-    {"group": "bg", "id": "pun2024",
-     "citation": "Pun et al., 2024",
-     "ref": "10.1101/2024.02.29.582733",
-     "modality": "Utah", "etiology": "SCI",
-     "pids": "T5\u25b2, T11\u25b3", "n": "2", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 0.41, "link_label": "Dryad", "link": "https://doi.org/10.5061/dryad.n2z34tn5s"},
-    {"group": "bg", "id": "hahn2026",
-     "citation": "Hahn et al., 2026",
-     "ref": "10.1038/s41591-026-04530-3",
-     "modality": "Utah", "etiology": "ALS / SCI / stroke",
-     "pids": "14 early participants (S1-T11)", "n": "14", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 84.73, "link_label": "Dryad", "link": "https://doi.org/10.5061/dryad.x0k6djj1h"},
-    {"group": "bg", "id": "ali2024",
-     "citation": "Ali et al., 2024",
-     "ref": "10.1101/2023.08.08.552473",
-     "modality": "Utah", "etiology": "SCI",
-     "pids": "T11\u25b3", "n": "1", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 0.22, "link_label": "Zenodo", "link": "https://zenodo.org/records/10547705"},
-    {"group": "bg", "id": "rigottithompson2026",
-     "citation": "Rigotti-Thompson et al., 2026",
-     "ref": "10.1016/j.cub.2026.07.040",
-     "modality": "Utah", "etiology": "SCI / stroke",
-     "pids": "T5\u25b2, T11\u25b3, T16\u25b3", "n": "3", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 1.54, "link_label": "Dryad", "link": "https://doi.org/10.5061/dryad.brv15dvr9"},
-    {"group": "bg", "id": "deo2026",
-     "citation": "Deo et al., 2026",
-     "ref": "10.1038/s41586-026-10653-x",
-     "modality": "Utah", "etiology": "SCI / ALS / stroke",
-     "pids": "T5\u25b2, T11\u25b3, T12\u25b3, T15\u25b3, T16\u25b3, T17\u25b3", "n": "6",
-     "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 0.38, "link_label": "Dryad", "link": "https://doi.org/10.5061/dryad.mpg4f4rg5"},
-    {"group": "bg", "id": "verzhbinsky2023",
-     "citation": "Verzhbinsky et al., 2023",
-     "ref": "10.1101/2023.05.20.541588",
-     "modality": "ECoG", "etiology": "stroke",
-     "pids": "B1\u25b3", "n": "1", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 44.1, "link_label": "Zenodo", "link": "https://zenodo.org/records/10183659"},
-    {"group": "bg", "id": "nason_t16_words",
-     "citation": "Jacques & Nason-Tomaszewski (T16 words)",
-     "ref": "",
-     "modality": "Utah", "etiology": "stroke",
-     "pids": "T16\u25b3", "n": "1", "speed": "n/r", "wer": "n/r", "vocab": "n/r",
-     "gb": 0.13, "link_label": "Zenodo", "link": "https://zenodo.org/records/11397392"},
-    # --- Cross-user generalization references (open datasets; review Table 4) ---
-    # Code/weights-only references (Whisper, wav2vec 2.0, Universal Brain
-    # Model) stay out -- this table lists open DATA only. emg2qwerty ships a
-    # 308.4 GB S3 tarball (CC-BY-NC-4.0, verified in
-    # 20261014_reproduce_20241026_sivakumar/data/raw). Brain2Qwerty v1 is the
-    # public HF deposit (bcbl190626/SpanishBCBL, ~261 GiB local = 280 GB
-    # decimal, per 20260910_reproduce_20260629_levy); v2 data remains under
-    # embargo, so only L\'evy et al., 2026 (Nat. Neurosci., 35 able-bodied
-    # volunteers; MEG CER 29%, EEG 65%, offline) qualifies. Both are
-    # multi-user non-invasive typing corpora -- the cross-person references
-    # of the review paper's Table 4.
-    {"group": "xsubj", "id": "brain2qwerty2026",
-     "citation": "L\u00e9vy et al., 2026 (Brain2Qwerty)",
-     "ref": "10.1038/s41593-026-02303-2",
-     "modality": "MEG/EEG", "etiology": "able-bodied",
-     "pids": "35 able-bodied (Spanish)", "n": "35", "speed": "n/r",
-     "wer": "CER 29%/65% (MEG/EEG)", "vocab": "open",
-     "gb": 280, "link_label": "HF", "link": "https://huggingface.co/datasets/bcbl190626/SpanishBCBL"},
-    {"group": "xsubj", "id": "sivakumar2024",
-     "citation": "Sivakumar et al., 2024 (emg2qwerty)",
-     "ref": "10.52202/079017-2899",
-     "modality": "sEMG", "etiology": "able-bodied",
-     "pids": "108 able-bodied users", "n": "108", "speed": "n/r",
-     "wer": "CER 55.4% \u2192 6.95%", "vocab": "open",
-     "gb": 308.4, "link_label": "S3",
-     "link": "https://fb-ctrl-oss.s3.amazonaws.com/emg2qwerty/emg2qwerty-data-2021-08.tar.gz"},
-]
+# 2026-12-22: The interactive edition's "Open Data" table draws all of its
+# data from studies.yaml (single source of truth, auto-mirrored to
+# studies.json): per-study `data_gb` deposit sizes on the open study cards
+# power the Fig. 1 group block, and the top-level `open_datasets` section
+# supplies the BrainGate companion and cross-user reference blocks. Size
+# provenance is documented in the studies.yaml section comments.
 
 
 def _build_fig2_upper_svg(
@@ -2796,7 +2665,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   .sec-btn:hover { color: var(--ink); border-color: var(--faint); }
 
   /* ---------- Table 1 (participant cohort) ---------- */
-  #cohortbox { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  #cohortbox, #opendatabox { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
                padding: 14px 18px 12px; overflow-x: auto; }
   .cohort-sub { font-size: 12px; color: var(--muted); margin: 0 0 10px; line-height: 1.45; }
   .cohort-sub b { color: var(--ink); font-weight: 650; }
@@ -2814,6 +2683,14 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   .cohort-row.selected td:first-child { color: var(--accent); font-weight: 700;
                                         box-shadow: inset 3px 0 0 var(--accent); }
   .cohort-row.off { opacity: .25; }
+  /* Open Data table, Fig. 1 group rows: clickable, linked to the timeline
+     like cards / benchmark bars (companion groups stay static rows). */
+  .open-row { cursor: pointer; transition: background .12s ease, opacity .15s ease; }
+  .open-row:hover { background: #f4f7fb; }
+  .open-row.selected { background: var(--accent-soft); }
+  .open-row.selected td:first-child { color: var(--accent); font-weight: 700;
+                                      box-shadow: inset 3px 0 0 var(--accent); }
+  .open-row.off { opacity: .25; }
   /* Evidence-tier group headers (mirror the paper's Table 1 \midrule +
      \multicolumn blocks): heavier rule above each block except the first. */
   .cohort-group td { padding: 3px 10px 1px; border-bottom: none; }
@@ -3463,6 +3340,10 @@ function selectStudy(id, scrollPage){
   for (const n of nodes) n.gCard.classList.toggle('selected', n.rec.id === id);
   document.querySelectorAll('.study-card, .f2-slot').forEach(c =>
     c.classList.toggle('selected', c.dataset.id === id));
+  document.querySelectorAll('.open-row').forEach(row => {
+    const on = !row.classList.contains('off');
+    row.classList.toggle('selected', on && Boolean(id) && row.dataset.sid === id);
+  });
   const selRec = id ? STUDIES.find(r => r.id === id) : null;
   const selStudyPids = new Set(selRec ? selRec.unique_pids : []);
   document.querySelectorAll('.cohort-row').forEach(row => {
@@ -3560,6 +3441,12 @@ function updateTotals(visNodes){
     const on = all.has(pid);
     row.classList.toggle('off', !on);
     row.classList.toggle('selected', on && (pid === selectedPid || selStudyPids.has(pid)));
+  });
+  const visIds = new Set(visNodes.map(n => n.rec.id));
+  document.querySelectorAll('.open-row').forEach(row => {
+    const on = visIds.has(row.dataset.sid);
+    row.classList.toggle('off', !on);
+    row.classList.toggle('selected', on && Boolean(selectedId) && row.dataset.sid === selectedId);
   });
   emptyMsg.style.display = visNodes.length ? 'none' : '';
 }
@@ -3916,6 +3803,17 @@ document.querySelectorAll('.cohort-row').forEach(row => {
   });
 });
 
+// Open Data table, Fig. 1 group: clicking a row selects that study on the
+// timeline (same as clicking its card or a benchmark bar); rows dim when
+// the current filters hide the study. The companion / reference groups
+// below stay static rows.
+document.querySelectorAll('.open-row').forEach(row => {
+  row.addEventListener('click', ev => {
+    ev.stopPropagation();
+    selectStudy(row.dataset.sid, true);
+  });
+});
+
 benchToggle.addEventListener('click', () => {
   const hidden = benchbox.style.display === 'none';
   benchbox.style.display = hidden ? '' : 'none';
@@ -4132,10 +4030,12 @@ def _cohort_footnote_html(cohort_rows: list[dict[str, Any]]) -> str:
 
 
 def _open_anchor(href: str, label: str) -> str:
-    """External anchor for the open-data table (plain, rows are not clickable)."""
+    """External anchor for the open-data table. stopPropagation keeps clicks
+    on the link from also firing the Fig. 1 rows' study-selection handler."""
     import html as html_lib
     return (f'<a href="{html_lib.escape(href, quote=True)}" target="_blank" '
-            f'rel="noopener">{html_lib.escape(label)}</a>')
+            f'rel="noopener" onclick="event.stopPropagation()">'
+            f'{html_lib.escape(label)}</a>')
 
 
 def _open_metric_cell(value: Any) -> str:
@@ -4231,7 +4131,7 @@ def _open_fig1_tr(rec: dict[str, Any], etio_by_pid: dict[str, str]) -> str:
         if e and e not in etios:
             etios.append(e)
     etio_cell = _open_metric_cell(" / ".join(etios) if etios else "n/r")
-    return (f'        <tr>\n'
+    return (f'        <tr class="open-row" data-sid="{html_lib.escape(rec["id"])}">\n'
             f'          <td>{study_cell}</td>'
             f'<td>{html_lib.escape(_OPEN_ELEC_LBL.get(rec["electrode"], rec["electrode"]))}</td>'
             f'<td title="{pids_title}">{rec["n_count"]}</td>'
@@ -4239,13 +4139,14 @@ def _open_fig1_tr(rec: dict[str, Any], etio_by_pid: dict[str, str]) -> str:
             f'<td>{_open_speed_cell(metrics.get("speed", "n/r"))}</td>'
             f'<td>{_open_wer_cell(metrics.get("wer", "n/r"))}</td>'
             f'<td>{_open_vocab_cell(metrics.get("vocab_size", "n/r"))}</td>'
-            f'<td>{_open_gb_cell(OPEN_DATA_GB.get(rec["id"]))}</td>'
+            f'<td>{_open_gb_cell(rec.get("data_gb"))}</td>'
             f'<td>{_open_data_cell(rec["data_doi"], rec["data_url"])}</td>\n'
             f'        </tr>')
 
 
 def _open_extra_tr(row: dict[str, Any]) -> str:
-    """One OPEN_EXTRA_DATASETS row (BrainGate companion / Table-4 reference)."""
+    """One studies.yaml `open_datasets` row (BrainGate companion / Table-4
+    reference)."""
     import html as html_lib
     ref = str(row.get("ref", ""))
     href = f"https://doi.org/{ref}" if ref.startswith("10.") else ref
@@ -4274,20 +4175,21 @@ _OPEN_EXTRA_HEADERS = [
 
 
 def _open_rows_html(study_records: list[dict[str, Any]],
-                    cohort_rows: list[dict[str, Any]]) -> str:
+                    cohort_rows: list[dict[str, Any]],
+                    open_datasets: list[dict[str, Any]]) -> str:
     """Emit the "Open Data" table rows in three group blocks, mirroring how
     Table 1 groups its participants by evidence tier: the Fig. 1 open-data
     studies (from the studies.yaml records, so new open studies appear
     automatically; etiology derived from the participants.yaml cohort), then
-    the OPEN_EXTRA_DATASETS rows (BrainGate companion releases; the review
-    paper's Table 4 open code/data references)."""
+    the studies.yaml `open_datasets` rows (BrainGate companion releases; the
+    review paper's Table 4 open multi-user corpora)."""
     etio_by_pid = {row["pid"]: str(row["etiology"]) for row in cohort_rows}
     open_recs = [r for r in study_records
                  if r["data_availability"] == "open" and isinstance(r["metrics"], dict)]
     trs = [_open_group_tr(_OPEN_FIG1_HEADER, len(open_recs))]
     trs.extend(_open_fig1_tr(rec, etio_by_pid) for rec in open_recs)
     for key, header in _OPEN_EXTRA_HEADERS:
-        rows = [r for r in OPEN_EXTRA_DATASETS if r["group"] == key]
+        rows = [r for r in open_datasets if r["group"] == key]
         trs.append(_open_group_tr(header, len(rows)))
         trs.extend(_open_extra_tr(row) for row in rows)
     return "\n".join(trs)
@@ -4368,7 +4270,8 @@ def export_interactive_html(
            .replace("__COHORT_ROWS__", _cohort_rows_html(cohort_rows, studies))
            .replace("__COHORT_FOOT__", _cohort_footnote_html(cohort_rows))
            .replace("__OPEN_ARIA__", html_lib.escape(_OPEN_ARIA))
-           .replace("__OPEN_ROWS__", _open_rows_html(studies, cohort_rows))
+           .replace("__OPEN_ROWS__", _open_rows_html(studies, cohort_rows,
+                                                    counts_summary.get("open_datasets", [])))
            .replace("__OPEN_FOOT__", _OPEN_FOOT)
            .replace("__TITLE__", title_esc)
            .replace("__TITLE_H1__", title_h1)
