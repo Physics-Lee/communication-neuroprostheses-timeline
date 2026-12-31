@@ -931,6 +931,9 @@ studies:
   # Echo Neurotechnologies / UCSF: entirely algorithmic advance on the
   # Metzger et al., 2023 BRAVO recordings (B3, no new data) -- 300 Hz spectral
   # features + conformer encoders + an LLM sentence merger, offline only.
+  # The source archive is controlled access ("approval under the archive's
+  # access conditions"), NOT open -- so the card is red `closed`: purple
+  # `reanalysis` is reserved for reanalysis on OPEN data.
   # First offline card with a reported rate: the 82 wpm decoding speed does
   # not imply an online demo here.
   - id: morozova2026
@@ -940,7 +943,7 @@ studies:
     evidence_tier: preprint
     lane: speech
     electrode: ecog
-    data_availability: reanalysis
+    data_availability: closed
     decoding_mode: offline
     task_instruction: intended
     decoded_output: text

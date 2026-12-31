@@ -1442,7 +1442,7 @@ FIG2_UPPER_DATA: dict[str, list[dict[str, Any]]] = {
         {"id": "silva2024b", "label": "Silva et al., 2024b (B1)", "vocab_num": 178, "vocab_display": "178", "study_key": "Silva et al., 2024b", "is_open_vocab": False, "openness_code": 1},
         {"id": "metzger2023", "label": "Metzger et al., 2023 (B3)", "vocab_num": 1024, "vocab_display": "1,024", "study_key": "Metzger et al., 2023", "is_open_vocab": False, "openness_code": 1},
         {"id": "littlejohn2025", "label": "Littlejohn et al., 2025 (B3)", "vocab_num": 1024, "vocab_display": "1,024", "study_key": "Littlejohn et al., 2025", "is_open_vocab": False, "openness_code": 1},
-        {"id": "morozova2026", "label": "Morozova et al., 2026 (B3)", "vocab_num": 1024, "vocab_display": "1,024", "study_key": "Morozova et al., 2026", "is_open_vocab": False, "openness_code": "R"},
+        {"id": "morozova2026", "label": "Morozova et al., 2026 (B3)", "vocab_num": 1024, "vocab_display": "1,024", "study_key": "Morozova et al., 2026", "is_open_vocab": False, "openness_code": 0},
         {"id": "metzger2022", "label": "Metzger et al., 2022 (B1)", "vocab_num": 1152, "vocab_display": "1,152", "study_key": "Metzger et al., 2022", "is_open_vocab": False, "openness_code": 1},
         {"id": "feghhi2026", "label": "Feghhi et al., 2026 (T12/T15)", "vocab_num": 100000, "vocab_display": "100k", "study_key": "Feghhi et al., 2026", "is_open_vocab": False, "openness_code": "R"},
         {"id": "willett2023", "label": "Willett et al., 2023 (T12)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Willett et al., 2023", "is_open_vocab": False, "openness_code": 2},

@@ -1029,7 +1029,7 @@
       "evidence_tier": "preprint",
       "lane": "speech",
       "electrode": "ecog",
-      "data_availability": "reanalysis",
+      "data_availability": "closed",
       "decoding_mode": "offline",
       "task_instruction": "intended",
       "decoded_output": "text",
