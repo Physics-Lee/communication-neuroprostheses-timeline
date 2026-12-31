@@ -45,7 +45,7 @@
 metadata:
   title: "Speech, Typing, and Handwriting Neuroprostheses for People with Paralysis: Data Openness, Independent Reproduction, and Clinical Maturity"
   repository: "communication-neuroprostheses-timeline"
-  last_updated: "2026-12-18"
+  last_updated: "2026-12-31"
   update_cadence: "weekly"
   # Participant-domain metadata (participant_aliases) moved to
   # participants.yaml on 2026-11-27; render_timeline.py accepts either file.
@@ -927,6 +927,31 @@ studies:
     participants: ["T12△", "T15△", "T16△"]
     cross_subject: true
     doi: "10.48550/arXiv.2603.13321"
+
+  # Echo Neurotechnologies / UCSF: entirely algorithmic advance on the
+  # Metzger et al., 2023 BRAVO recordings (B3, no new data) -- 300 Hz spectral
+  # features + conformer encoders + an LLM sentence merger, offline only.
+  # First offline card with a reported rate: the 82 wpm decoding speed does
+  # not imply an online demo here.
+  - id: morozova2026
+    citation: "Morozova et al., 2026"
+    date: "2026-12-02"
+    year_fraction: 2026.92
+    evidence_tier: preprint
+    lane: speech
+    electrode: ecog
+    data_availability: reanalysis
+    decoding_mode: offline
+    task_instruction: intended
+    decoded_output: text
+    descriptor: "300 Hz + conformer + LLM"
+    metrics:
+      vocab_size: "vocab 1,024"
+      sentences: "9,406 unique sentences (Metzger et al., 2023)"
+      wer: "median WER 5.0%"
+      speed: "82 wpm"
+    participants: ["B3△"]
+    doi: "10.64898/2026.11.30.770354"
 
 # ============================================================================
 # Open-data table rows beyond Fig. 1 (added 2026-12-22)
