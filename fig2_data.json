@@ -1,0 +1,661 @@
+{
+  "_meta": {
+    "description": "Auto-exported Figure 2 panels (b)-(g) data from the review repository (20261012_Comment_on_Recent_Progress_of_Language_BCI). Do not hand-edit; regenerate via scripts/export_fig2_to_timeline.py."
+  },
+  "panel_b_dataset_size": [
+    {
+      "id": "willett2021",
+      "label": "Willett et al., 2021 (T5)",
+      "released_sentences": 1000,
+      "sentences_display": "1,000",
+      "study_key": "Willett et al., 2021",
+      "span_note": "10 d/sess\n95 blks\nspan 253 d",
+      "openness_code": 2
+    },
+    {
+      "id": "willett2023",
+      "label": "Willett et al., 2023 (T12)",
+      "released_sentences": 9680,
+      "sentences_display": "9,680",
+      "study_key": "Willett et al., 2023",
+      "span_note": "24 d/sess\n275 blks\nspan 120 d",
+      "openness_code": 2
+    },
+    {
+      "id": "fan2023",
+      "label": "Fan et al., 2023 (T5)",
+      "released_sentences": 1315,
+      "sentences_display": "1,315",
+      "study_key": "Fan et al., 2023",
+      "span_note": "21 d/sess\n105 blks\nspan 287 d",
+      "openness_code": 2
+    },
+    {
+      "id": "card2024",
+      "label": "Card et al., 2024 (T15)",
+      "released_sentences": 9498,
+      "sentences_display": "9,498",
+      "study_key": "Card et al., 2024",
+      "span_note": "45 d/sess\n265 blks\nspan 612 d",
+      "openness_code": 2
+    },
+    {
+      "id": "wairagkar2025",
+      "label": "Wairagkar et al., 2025 (T15)",
+      "released_sentences": 8489,
+      "sentences_display": "8,489",
+      "study_key": "Wairagkar et al., 2025",
+      "span_note": "37 d/sess\nblks n/a\nspan 171 d",
+      "openness_code": 2
+    },
+    {
+      "id": "kunz2025",
+      "label": "Kunz et al., 2025 (T12)",
+      "released_sentences": 500,
+      "sentences_display": "500",
+      "study_key": "Kunz et al., 2025",
+      "span_note": "1 d/sess\n12 blks\nspan 1 d",
+      "openness_code": 2
+    },
+    {
+      "id": "kunz2025",
+      "label": "Kunz et al., 2025 (T15)",
+      "released_sentences": 720,
+      "sentences_display": "720",
+      "study_key": "Kunz et al., 2025",
+      "span_note": "3 d/sess\n18 blks\nspan 309 d",
+      "openness_code": 2
+    },
+    {
+      "id": "kunz2025",
+      "label": "Kunz et al., 2025 (T16)",
+      "released_sentences": 450,
+      "sentences_display": "450",
+      "study_key": "Kunz et al., 2025",
+      "span_note": "2 d/sess\n14 blks\nspan 234 d",
+      "openness_code": 2
+    },
+    {
+      "id": "jude2026a",
+      "label": "Jude et al., 2026a (T17)",
+      "released_sentences": 668,
+      "sentences_display": "668",
+      "study_key": "Jude et al., 2026a",
+      "span_note": "8 d/sess\n47 blks\nspan 89 d",
+      "openness_code": 2
+    },
+    {
+      "id": "jude2026a",
+      "label": "Jude et al., 2026a (T18)",
+      "released_sentences": 1035,
+      "sentences_display": "1,035",
+      "study_key": "Jude et al., 2026a",
+      "span_note": "8 d/sess\n89 blks\nspan 119 d",
+      "openness_code": 2
+    },
+    {
+      "id": "jude2026b",
+      "label": "Jude et al., 2026b (T17)",
+      "released_sentences": 3674,
+      "sentences_display": "3,674",
+      "study_key": "Jude et al., 2026b",
+      "span_note": "13 d/sess\n96 blks\nspan 141 d",
+      "openness_code": 2
+    }
+  ],
+  "panel_cd_online_wer_speed": [
+    {
+      "id": "willett2021",
+      "label": "Willett et al., 2021 (T5)",
+      "wer_mean": 23.856230721351423,
+      "wer_sd": 8.383983976146865,
+      "speed_wpm_mean": 14.252739881480508,
+      "speed_wpm_sd": 1.7691784180824623,
+      "study_key": "Willett et al., 2021",
+      "vocab_tag": "open",
+      "wer_caliber": "mean±SD\n5 of 10 d",
+      "speed_caliber": "mean±SD\n5 of 10 d",
+      "openness_code": 2
+    },
+    {
+      "id": "willett2023",
+      "label": "Willett et al., 2023 (T12)",
+      "wer_mean": 23.841040653570122,
+      "wer_sd": 1.7945886796790445,
+      "speed_wpm_mean": 65.8964357810789,
+      "speed_wpm_sd": 0.9149443587519731,
+      "study_key": "Willett et al., 2023",
+      "vocab_tag": "125k",
+      "wer_caliber": "mean±SD\n5 of 24 d",
+      "speed_caliber": "mean±SD\n5 of 24 d",
+      "openness_code": 2
+    },
+    {
+      "id": "fan2023",
+      "label": "Fan et al., 2023 (T5)",
+      "wer_mean": 4.0181914674499195,
+      "wer_sd": 1.198611886242901,
+      "speed_wpm_mean": 14.35681211548911,
+      "speed_wpm_sd": 1.59245562202376,
+      "study_key": "Fan et al., 2023",
+      "vocab_tag": "130k",
+      "wer_caliber": "mean±SD\n10 of 21 d",
+      "speed_caliber": "mean±SD\n10 of 21 d",
+      "openness_code": 2
+    },
+    {
+      "id": "card2024",
+      "label": "Card et al., 2024 (T15)",
+      "wer_mean": 4.873551646842313,
+      "wer_sd": 3.287549006045797,
+      "speed_wpm_mean": 32.59771497532044,
+      "speed_wpm_sd": 2.6188374874649227,
+      "study_key": "Card et al., 2024",
+      "vocab_tag": "125k",
+      "wer_caliber": "mean±SD\n14 of 45 d",
+      "speed_caliber": "mean±SD\n14 of 45 d",
+      "openness_code": 2
+    },
+    {
+      "id": "wairagkar2025",
+      "label": "Wairagkar et al., 2025 (T15)",
+      "wer_mean": 43.75,
+      "wer_sd": null,
+      "speed_wpm_mean": 24.24848721241382,
+      "speed_wpm_sd": 2.6412089441233513,
+      "study_key": "Wairagkar et al., 2025",
+      "vocab_tag": "open",
+      "wer_caliber": "listener median*\n90 trials",
+      "speed_caliber": "mean±SD\n8 of 37 d",
+      "openness_code": 2
+    },
+    {
+      "id": "kunz2025",
+      "label": "Kunz et al., 2025 (T12)",
+      "wer_mean": 22.85012285012285,
+      "wer_sd": null,
+      "speed_wpm_mean": 27.22529432750624,
+      "speed_wpm_sd": null,
+      "study_key": "Kunz et al., 2025",
+      "vocab_tag": "50-w",
+      "wer_caliber": "single day\n1 of 1 d",
+      "speed_caliber": "single day\n1 of 1 d",
+      "openness_code": 2
+    },
+    {
+      "id": "kunz2025",
+      "label": "Kunz et al., 2025 (T15)",
+      "wer_mean": 43.34498739734938,
+      "wer_sd": 23.779117383425973,
+      "speed_wpm_mean": 18.659978766176238,
+      "speed_wpm_sd": 7.224030011885761,
+      "study_key": "Kunz et al., 2025",
+      "vocab_tag": "125k",
+      "wer_caliber": "mean±SD\n2 of 3 d",
+      "speed_caliber": "mean±SD\n2 of 3 d",
+      "openness_code": 2
+    },
+    {
+      "id": "kunz2025",
+      "label": "Kunz et al., 2025 (T16)",
+      "wer_mean": 44.39252336448598,
+      "wer_sd": null,
+      "speed_wpm_mean": 25.360458226348015,
+      "speed_wpm_sd": null,
+      "study_key": "Kunz et al., 2025",
+      "vocab_tag": "125k",
+      "wer_caliber": "single day\n1 of 2 d",
+      "speed_caliber": "single day\n1 of 2 d",
+      "openness_code": 2
+    },
+    {
+      "id": "jude2026a",
+      "label": "Jude et al., 2026a (T17)",
+      "wer_mean": 10.517220558960716,
+      "wer_sd": 3.110311652605213,
+      "speed_wpm_mean": 5.7453408845627525,
+      "speed_wpm_sd": 1.7472047000269755,
+      "study_key": "Jude et al., 2026a",
+      "vocab_tag": "125k",
+      "wer_caliber": "mean±SD\n6 of 8 d",
+      "speed_caliber": "mean±SD\n6 of 8 d",
+      "openness_code": 2
+    },
+    {
+      "id": "jude2026a",
+      "label": "Jude et al., 2026a (T18)",
+      "wer_mean": 3.509747068899593,
+      "wer_sd": 0.6490983995037024,
+      "speed_wpm_mean": 13.006787451969357,
+      "speed_wpm_sd": 4.2224497225344555,
+      "study_key": "Jude et al., 2026a",
+      "vocab_tag": "125k",
+      "wer_caliber": "mean±SD\n7 of 8 d",
+      "speed_caliber": "mean±SD\n7 of 8 d",
+      "openness_code": 2
+    },
+    {
+      "id": "jude2026b",
+      "label": "Jude et al., 2026b (T17)",
+      "wer_mean": 66.4803839360672,
+      "wer_sd": 18.12429021064479,
+      "speed_wpm_mean": 31.94467874643879,
+      "speed_wpm_sd": 1.3924944369001335,
+      "study_key": "Jude et al., 2026b",
+      "vocab_tag": "125k",
+      "wer_caliber": "mean±SD\n4 of 13 d",
+      "speed_caliber": "mean±SD\n4 of 13 d",
+      "openness_code": 2
+    }
+  ],
+  "orig_phase": {
+    "_meta": {
+      "phonemes_per_word_pooled": 3.309,
+      "chars_per_word_typing": 3.885,
+      "chars_per_word_handwriting": 4.284
+    },
+    "speech": {
+      "Willett 2023 (T12)": {
+        "id": "willett2023",
+        "sessions": [
+          {
+            "session": "t12.2022.07.21",
+            "n": 80,
+            "per": 25.88,
+            "wer": 22.69
+          },
+          {
+            "session": "t12.2022.07.27",
+            "n": 80,
+            "per": 25.2,
+            "wer": 26.5
+          },
+          {
+            "session": "t12.2022.08.02",
+            "n": 80,
+            "per": 25.72,
+            "wer": 23.64
+          },
+          {
+            "session": "t12.2022.08.11",
+            "n": 80,
+            "per": 26.74,
+            "wer": 24.53
+          },
+          {
+            "session": "t12.2022.08.13",
+            "n": 80,
+            "per": 23.63,
+            "wer": 21.85
+          }
+        ],
+        "pooled": {
+          "per": 25.44,
+          "wer": 23.84
+        }
+      },
+      "Card 2024 (T15)": {
+        "id": "card2024",
+        "sessions": [
+          {
+            "session": "t15.2023.08.13",
+            "n": 30,
+            "per": 19.97,
+            "wer": 9.84
+          },
+          {
+            "session": "t15.2023.08.20",
+            "n": 100,
+            "per": 16.6,
+            "wer": 13.61
+          },
+          {
+            "session": "t15.2023.09.01",
+            "n": 99,
+            "per": 12.24,
+            "wer": 4.61
+          },
+          {
+            "session": "t15.2023.09.03",
+            "n": 115,
+            "per": 15.07,
+            "wer": 5.4
+          },
+          {
+            "session": "t15.2023.09.24",
+            "n": 115,
+            "per": 16.13,
+            "wer": 6.15
+          },
+          {
+            "session": "t15.2023.09.29",
+            "n": 74,
+            "per": 13.02,
+            "wer": 3.89
+          },
+          {
+            "session": "t15.2023.10.01",
+            "n": 208,
+            "per": 13.25,
+            "wer": 4.6
+          },
+          {
+            "session": "t15.2023.10.06",
+            "n": 138,
+            "per": 13.62,
+            "wer": 4.06
+          },
+          {
+            "session": "t15.2023.10.08",
+            "n": 169,
+            "per": 13.18,
+            "wer": 4.37
+          },
+          {
+            "session": "t15.2023.10.13",
+            "n": 90,
+            "per": 8.94,
+            "wer": 2.54
+          },
+          {
+            "session": "t15.2023.10.15",
+            "n": 148,
+            "per": 9.45,
+            "wer": 3.25
+          },
+          {
+            "session": "t15.2023.10.20",
+            "n": 50,
+            "per": 10.04,
+            "wer": 0.99
+          },
+          {
+            "session": "t15.2024.02.25",
+            "n": 146,
+            "per": 12.06,
+            "wer": 3.1
+          },
+          {
+            "session": "t15.2024.03.17",
+            "n": 146,
+            "per": 9.52,
+            "wer": 1.82
+          }
+        ],
+        "pooled": {
+          "per": 12.67,
+          "wer": 4.5
+        }
+      },
+      "Jude 2026b (T17)": {
+        "id": "jude2026b",
+        "sessions": [
+          {
+            "session": "t17.2024.04.02",
+            "n": 11,
+            "per": 68.26,
+            "wer": 92.19
+          },
+          {
+            "session": "t17.2024.05.07",
+            "n": 200,
+            "per": 44.67,
+            "wer": 49.96
+          },
+          {
+            "session": "t17.2024.05.14",
+            "n": 178,
+            "per": 52.98,
+            "wer": 59.71
+          },
+          {
+            "session": "t17.2024.05.28",
+            "n": 80,
+            "per": 56.98,
+            "wer": 64.07
+          }
+        ],
+        "pooled": {
+          "per": 50.44,
+          "wer": 56.95
+        }
+      }
+    },
+    "character": {
+      "Jude 2026a (T17)": {
+        "id": "jude2026a",
+        "sessions": [
+          {
+            "session": "t17.2024.06.03",
+            "n": 20,
+            "cer": 25.26,
+            "wer": 11.76
+          },
+          {
+            "session": "t17.2024.06.04",
+            "n": 55,
+            "cer": 26.39,
+            "wer": 10.0
+          },
+          {
+            "session": "t17.2024.06.05",
+            "n": 29,
+            "cer": 28.39,
+            "wer": 10.48
+          },
+          {
+            "session": "t17.2024.07.09",
+            "n": 27,
+            "cer": 24.41,
+            "wer": 5.11
+          },
+          {
+            "session": "t17.2024.07.10",
+            "n": 14,
+            "cer": 33.48,
+            "wer": 14.63
+          },
+          {
+            "session": "t17.2024.07.22",
+            "n": 16,
+            "cer": 33.83,
+            "wer": 11.11
+          }
+        ],
+        "pooled": {
+          "cer": 27.82,
+          "wer": 10.0
+        }
+      },
+      "Jude 2026a (T18)": {
+        "id": "jude2026a",
+        "sessions": [
+          {
+            "session": "t18.2024.12.05",
+            "n": 40,
+            "cer": 12.8,
+            "wer": 4.53
+          },
+          {
+            "session": "t18.2025.01.14",
+            "n": 60,
+            "cer": 11.97,
+            "wer": 3.56
+          },
+          {
+            "session": "t18.2025.01.15",
+            "n": 70,
+            "cer": 8.59,
+            "wer": 2.94
+          },
+          {
+            "session": "t18.2025.01.21",
+            "n": 80,
+            "cer": 10.73,
+            "wer": 3.96
+          },
+          {
+            "session": "t18.2025.01.22",
+            "n": 100,
+            "cer": 9.55,
+            "wer": 3.75
+          },
+          {
+            "session": "t18.2025.02.04",
+            "n": 100,
+            "cer": 9.22,
+            "wer": 3.24
+          },
+          {
+            "session": "t18.2025.02.05",
+            "n": 130,
+            "cer": 9.65,
+            "wer": 2.59
+          }
+        ],
+        "pooled": {
+          "cer": 10.05,
+          "wer": 3.35
+        }
+      },
+      "Willett 2021 (T5)": {
+        "id": "willett2021",
+        "sessions": [
+          {
+            "session": "t5.2019.05.08",
+            "n": 10,
+            "cer": 3.17,
+            "wer": 0.0
+          },
+          {
+            "session": "t5.2019.11.25",
+            "n": 7,
+            "cer": 3.51,
+            "wer": 1.27
+          },
+          {
+            "session": "t5.2019.12.09",
+            "n": 7,
+            "cer": 2.76,
+            "wer": 5.8
+          },
+          {
+            "session": "t5.2019.12.11",
+            "n": 7,
+            "cer": 1.46,
+            "wer": 0.0
+          },
+          {
+            "session": "t5.2019.12.18",
+            "n": 7,
+            "cer": 1.99,
+            "wer": 0.0
+          },
+          {
+            "session": "t5.2019.12.20",
+            "n": 7,
+            "cer": 1.6,
+            "wer": 0.0
+          },
+          {
+            "session": "t5.2020.01.06",
+            "n": 5,
+            "cer": 2.56,
+            "wer": 10.0
+          },
+          {
+            "session": "t5.2020.01.08",
+            "n": 7,
+            "cer": 2.84,
+            "wer": 2.94
+          },
+          {
+            "session": "t5.2020.01.13",
+            "n": 3,
+            "cer": 6.43,
+            "wer": 4.55
+          },
+          {
+            "session": "t5.2020.01.15",
+            "n": 3,
+            "cer": 3.91,
+            "wer": 0.0
+          }
+        ],
+        "pooled": {
+          "cer": 2.78,
+          "wer": 1.97
+        }
+      },
+      "Fan 2023 (T5)": {
+        "id": "fan2023",
+        "sessions": [
+          {
+            "session": "t5.2022.09.29",
+            "n": 40,
+            "cer": 3.63,
+            "wer": 3.77
+          },
+          {
+            "session": "t5.2022.10.06",
+            "n": 40,
+            "cer": 7.54,
+            "wer": 3.95
+          },
+          {
+            "session": "t5.2022.10.18",
+            "n": 40,
+            "cer": 7.72,
+            "wer": 3.85
+          },
+          {
+            "session": "t5.2022.10.25",
+            "n": 37,
+            "cer": 7.77,
+            "wer": 6.85
+          },
+          {
+            "session": "t5.2022.10.27",
+            "n": 40,
+            "cer": 6.65,
+            "wer": 2.54
+          },
+          {
+            "session": "t5.2022.11.01",
+            "n": 40,
+            "cer": 4.79,
+            "wer": 4.05
+          },
+          {
+            "session": "t5.2022.11.03",
+            "n": 40,
+            "cer": 4.62,
+            "wer": 3.95
+          },
+          {
+            "session": "t5.2022.12.08",
+            "n": 40,
+            "cer": 4.51,
+            "wer": 4.55
+          },
+          {
+            "session": "t5.2022.12.15",
+            "n": 20,
+            "cer": 4.57,
+            "wer": 2.5
+          },
+          {
+            "session": "t5.2023.02.28",
+            "n": 40,
+            "cer": 5.84,
+            "wer": 4.17
+          }
+        ],
+        "pooled": {
+          "cer": 5.83,
+          "wer": 4.1
+        }
+      }
+    }
+  }
+}

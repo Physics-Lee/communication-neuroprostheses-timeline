@@ -6,6 +6,7 @@ on:
     paths:
       - "studies.yaml"
       - "participants.yaml"
+      - "fig2_data.json"
       - "render_timeline.py"
   workflow_dispatch:
 

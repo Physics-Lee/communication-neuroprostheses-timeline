@@ -516,9 +516,9 @@
     },
     {
       "id": "yzhang2026_bit",
-      "citation": "Y. Zhang et al., 2025",
-      "date": "2025-11-21",
-      "year_fraction": 2025.89,
+      "citation": "Y. Zhang et al., 2026",
+      "date": "2026-04-23",
+      "year_fraction": 2026.31,
       "evidence_tier": "peer",
       "lane": "speech",
       "electrode": "utah",
@@ -695,8 +695,8 @@
     {
       "id": "wairagkar2026",
       "citation": "Wairagkar et al., 2026",
-      "date": "2026-06-30",
-      "year_fraction": 2026.5,
+      "date": "2026-12-08",
+      "year_fraction": 2026.94,
       "evidence_tier": "peer",
       "lane": "speech",
       "electrode": "utah",
@@ -750,8 +750,8 @@
     {
       "id": "zzhang2026_align",
       "citation": "Z. Zhang et al., 2026",
-      "date": "2026-03-18",
-      "year_fraction": 2026.21,
+      "date": "2026-08-18",
+      "year_fraction": 2026.63,
       "evidence_tier": "peer",
       "lane": "speech",
       "electrode": "utah",
@@ -948,8 +948,8 @@
     {
       "id": "mccart2026",
       "citation": "McCart et al., 2026",
-      "date": "2026-11-13",
-      "year_fraction": 2026.87,
+      "date": "2026-12-08",
+      "year_fraction": 2026.94,
       "evidence_tier": "peer",
       "lane": "speech",
       "electrode": "utah",
@@ -972,8 +972,8 @@
     {
       "id": "feng2026",
       "citation": "Feng et al., 2026",
-      "date": "2026-10-16",
-      "year_fraction": 2026.79,
+      "date": "2026-12-08",
+      "year_fraction": 2026.94,
       "evidence_tier": "peer",
       "lane": "speech",
       "electrode": "utah",
@@ -997,8 +997,8 @@
     {
       "id": "boccato2026b",
       "citation": "Boccato et al., 2026b",
-      "date": "2026-03-04",
-      "year_fraction": 2026.17,
+      "date": "2026-12-08",
+      "year_fraction": 2026.94,
       "evidence_tier": "peer",
       "lane": "speech",
       "electrode": "utah",
@@ -1334,6 +1334,140 @@
       "gb": 308.4,
       "link_label": "S3",
       "link": "https://fb-ctrl-oss.s3.amazonaws.com/emg2qwerty/emg2qwerty-data-2021-08.tar.gz"
+    }
+  ],
+  "lexical_coverage": [
+    {
+      "study_id": "willett2021",
+      "citation": "Willett et al., 2021",
+      "pid": "T5",
+      "token_t": "32 char (CE)",
+      "released_words": 8198,
+      "released_unique": 2598,
+      "public_lexicon": 49989,
+      "phonemes_per_word": null,
+      "chars_per_word": "4.33 ± 2.16",
+      "sentence_sources": "BNC; free writing"
+    },
+    {
+      "study_id": "willett2023",
+      "citation": "Willett et al., 2023",
+      "pid": "T12",
+      "token_t": "41 phn (CTC)",
+      "released_words": 61119,
+      "released_unique": 6867,
+      "public_lexicon": 125074,
+      "phonemes_per_word": "3.44 ± 1.88",
+      "chars_per_word": null,
+      "sentence_sources": "OWT2; SWB"
+    },
+    {
+      "study_id": "fan2023",
+      "citation": "Fan et al., 2023",
+      "pid": "T5",
+      "token_t": "32 char (CTC)",
+      "released_words": 9922,
+      "released_unique": 3015,
+      "public_lexicon": 123997,
+      "phonemes_per_word": null,
+      "chars_per_word": "4.34 ± 2.21",
+      "sentence_sources": "Brown"
+    },
+    {
+      "study_id": "card2024",
+      "citation": "Card et al., 2024",
+      "pid": "T15",
+      "token_t": "41 phn (CTC)",
+      "released_words": 60091,
+      "released_unique": 4296,
+      "public_lexicon": 125074,
+      "phonemes_per_word": "3.25 ± 1.69",
+      "chars_per_word": null,
+      "sentence_sources": "SWB; OWT2; Harvard; 50-word; frequent-word; random-word"
+    },
+    {
+      "study_id": "wairagkar2025",
+      "citation": "Wairagkar et al., 2025",
+      "pid": "T15",
+      "token_t": "None (voice)",
+      "released_words": 53278,
+      "released_unique": 3533,
+      "public_lexicon": "Open",
+      "phonemes_per_word": "3.19 ± 1.61",
+      "chars_per_word": null,
+      "sentence_sources": "50-word; other cued text"
+    },
+    {
+      "study_id": "kunz2025",
+      "citation": "Kunz et al., 2025",
+      "pid": "T12",
+      "token_t": "41 phn (CTC)",
+      "released_words": 2089,
+      "released_unique": 50,
+      "public_lexicon": 50,
+      "phonemes_per_word": "2.91 ± 1.53",
+      "chars_per_word": null,
+      "sentence_sources": "50-word"
+    },
+    {
+      "study_id": "kunz2025",
+      "citation": "Kunz et al., 2025",
+      "pid": "T15",
+      "token_t": "41 phn (CTC)",
+      "released_words": 3743,
+      "released_unique": 664,
+      "public_lexicon": 125074,
+      "phonemes_per_word": "3.09 ± 1.63",
+      "chars_per_word": null,
+      "sentence_sources": "SWB; 50-word"
+    },
+    {
+      "study_id": "kunz2025",
+      "citation": "Kunz et al., 2025",
+      "pid": "T16",
+      "token_t": "41 phn (CTC)",
+      "released_words": 2245,
+      "released_unique": 455,
+      "public_lexicon": 125074,
+      "phonemes_per_word": "3.04 ± 1.62",
+      "chars_per_word": null,
+      "sentence_sources": "SWB; 50-word"
+    },
+    {
+      "study_id": "jude2026a",
+      "citation": "Jude et al., 2026a",
+      "pid": "T17",
+      "token_t": "31 char (CTC)",
+      "released_words": 3399,
+      "released_unique": 837,
+      "public_lexicon": 134372,
+      "phonemes_per_word": null,
+      "chars_per_word": "3.93 ± 1.99",
+      "sentence_sources": "SWB; free typing"
+    },
+    {
+      "study_id": "jude2026a",
+      "citation": "Jude et al., 2026a",
+      "pid": "T18",
+      "token_t": "31 char (CTC)",
+      "released_words": 6662,
+      "released_unique": 1518,
+      "public_lexicon": 134372,
+      "phonemes_per_word": null,
+      "chars_per_word": "4.01 ± 2.06",
+      "sentence_sources": "SWB; free typing; handwriting"
+    },
+    {
+      "study_id": "jude2026b",
+      "citation": "Jude et al., 2026b",
+      "pid": "T17",
+      "token_t": "41 phn (CTC)",
+      "released_words": 20237,
+      "released_unique": 2459,
+      "public_lexicon": 125074,
+      "phonemes_per_word": "3.27 ± 1.76",
+      "chars_per_word": null,
+      "sentence_sources": "SWB; 50-word; diagnostic"
     }
   ]
 }

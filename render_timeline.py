@@ -19,6 +19,7 @@ import itertools
 import json
 import math
 import os
+import re
 import sys
 from typing import Any, Optional
 
@@ -605,6 +606,24 @@ def load_studies(
             row = {**row, "gb": float(row["gb"])}
         open_datasets.append(row)
 
+    # Table 2 (interactive HTML, directly below Figure 2): lexical coverage,
+    # decoding graph units (T, L, G), word lengths, and sentence sources across
+    # the 8 large-vocabulary or open-ended open-data studies (11 splits).
+    study_ids = {r["id"] for r in study_records}
+    lexical_coverage = []
+    for row in doc.get("lexical_coverage") or []:
+        rid = f"{row.get('study_id', '<unnamed>')}/{row.get('pid', '?')}"
+        required = ("study_id", "citation", "pid", "token_t", "released_words",
+                    "released_unique", "public_lexicon", "phonemes_per_word",
+                    "chars_per_word", "sentence_sources")
+        missing = [k for k in required if k not in row]
+        if missing:
+            raise ValueError(f"lexical_coverage {rid}: missing keys {missing}")
+        if row["study_id"] not in study_ids:
+            raise ValueError(
+                f"lexical_coverage {rid}: unknown study_id {row['study_id']!r}")
+        lexical_coverage.append(dict(row))
+
     counts_summary = {
         "lane_totals": {
             lane: f"n = {len(lane_sets[lane])} unique participants"
@@ -614,6 +633,7 @@ def load_studies(
         "aliases": aliases,
         "study_records": study_records,
         "open_datasets": open_datasets,
+        "lexical_coverage": lexical_coverage,
         "metadata": meta,
     }
     return items, counts_summary
@@ -764,7 +784,10 @@ def render_timeline(
     # exactly on the 2021 tick; x0 only reserves the strip left of it that
     # holds the lane names.
     axis_x0 = 2021.0
-    x1 = max(max_xm + X1_MARGIN, 2027.15)  # never left of the 2027 tick + 0.15
+    # Cap the drawn axis and lane tracks at the 2027 tick (2027+ moves to a
+    # new figure); x1 only adds the 0.15 right xlim padding past axis_end.
+    axis_end = max(float(int(vis_end)), max_xm)
+    x1 = axis_end + 0.15
     # Top-row speech cards keep left of this: it covers the tall legend boxes
     # (see LEG_X_END_FRAC above); the legend ROW itself ends far right of it.
     LEG_X_END = x0 + LEG_X_END_FRAC * (x1 - x0)
@@ -773,16 +796,8 @@ def render_timeline(
     ax.axis("off")
 
     yax = -3.50
-    # Year axis: starts exactly on the 2021 tick. The dark segment covers the
-    # whole dated years (2021 through the last full year before vis_end); a
-    # light-gray "runway" then runs to axis_end when axis_end sits past it --
-    # zero-length since 2026-12-21, when X1_MARGIN dropped to 0.25 and x1 was
-    # floored so the axis ends exactly on the 2027 tick. Runway ticks/labels
-    # are light gray to mark undated space. Early in a new year the latest
-    # paper can sit less than X1_MARGIN - 0.15 past the year boundary: the
-    # axis then stops short of where the dark segment would end, so the dark
-    # end is clamped to the axis end.
-    axis_end = x1 - 0.15
+    # Year axis: starts exactly on the 2021 tick and ends on the 2027 tick
+    # (axis_end == axis_dark_end == 2027.0 for all 2021-2026 studies).
     axis_dark_end = min(float(int(vis_end)), axis_end)
     ax.plot([axis_x0, axis_dark_end], [yax, yax], color="#3a3a3a", lw=1.2, zorder=3)
     if axis_end > axis_dark_end + 1e-9:
@@ -1422,83 +1437,97 @@ def render_timeline(
     return len(items), counts_summary
 
 
-# Figure 2 upper-half data, synced 2026-12-21 to the review paper's current
-# SourceData_Figure2.xlsx (20261012_Comment_on_Recent_Progress_of_Language_BCI,
-# commit 17159eb) — the same numbers the reproduction repository renders from
-# figures/results/20261124_repository_migration (reproduction_benchmark.yaml).
-# Panel (c) carries the 2026-11-26 "align Figure 2 and Table 2 WER evaluation
-# dates" round: every bar is the equal-day mean ± sample SD of daily online
-# WERs recomputed from the released decode outputs at the paper's evaluation
-# dates (full-precision values stored verbatim; the renderer prints .1f).
-# Panel (d) keeps the speeds as reported by each study (the paper's d sheet is
-# unchanged by that round), so its calibers still carry the †/‡ marks while
-# panel (c)'s no longer do.
-FIG2_UPPER_DATA: dict[str, list[dict[str, Any]]] = {
-    "panel_a_vocab_funnel": [
-        {"id": "angrick2024", "label": "Angrick et al., 2024 (CC01)", "vocab_num": 6, "vocab_display": "6", "study_key": "Angrick et al., 2024", "is_open_vocab": False, "openness_code": 2},
-        {"id": "wandelt2024", "label": "Wandelt et al., 2024 (P1/P2)", "vocab_num": 8, "vocab_display": "8", "study_key": "Wandelt et al., 2024", "is_open_vocab": False, "openness_code": 2},
-        {"id": "brosler2026", "label": "Brosler et al., 2026 (B1r/B3/B6)", "vocab_num": 10, "vocab_display": "5\u201310", "study_key": "Brosler et al., 2026", "is_open_vocab": False, "openness_code": 1},
-        {"id": "moses2021", "label": "Moses et al., 2021 (B1)", "vocab_num": 50, "vocab_display": "50", "study_key": "Moses et al., 2021", "is_open_vocab": False, "openness_code": 0},
-        {"id": "silva2024b", "label": "Silva et al., 2024b (B1)", "vocab_num": 178, "vocab_display": "178", "study_key": "Silva et al., 2024b", "is_open_vocab": False, "openness_code": 1},
-        {"id": "metzger2023", "label": "Metzger et al., 2023 (B3)", "vocab_num": 1024, "vocab_display": "1,024", "study_key": "Metzger et al., 2023", "is_open_vocab": False, "openness_code": 1},
-        {"id": "littlejohn2025", "label": "Littlejohn et al., 2025 (B3)", "vocab_num": 1024, "vocab_display": "1,024", "study_key": "Littlejohn et al., 2025", "is_open_vocab": False, "openness_code": 1},
-        {"id": "morozova2026", "label": "Morozova et al., 2026 (B3)", "vocab_num": 1024, "vocab_display": "1,024", "study_key": "Morozova et al., 2026", "is_open_vocab": False, "openness_code": 0},
-        {"id": "metzger2022", "label": "Metzger et al., 2022 (B1)", "vocab_num": 1152, "vocab_display": "1,152", "study_key": "Metzger et al., 2022", "is_open_vocab": False, "openness_code": 1},
-        {"id": "feghhi2026", "label": "Feghhi et al., 2026 (T12/T15)", "vocab_num": 100000, "vocab_display": "100k", "study_key": "Feghhi et al., 2026", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "willett2023", "label": "Willett et al., 2023 (T12)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Willett et al., 2023", "is_open_vocab": False, "openness_code": 2},
-        {"id": "card2024", "label": "Card et al., 2024 (T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Card et al., 2024", "is_open_vocab": False, "openness_code": 2},
-        {"id": "feng2024", "label": "Feng et al., 2024 (T12)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Feng et al., 2024", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "kunz2025", "label": "Kunz et al., 2025 (T12/T15/T16)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Kunz et al., 2025", "is_open_vocab": False, "openness_code": 2},
-        {"id": "li2025", "label": "Li et al., 2025 (T12)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Li et al., 2025", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "feghhi2025", "label": "Feghhi et al., 2025 (T12)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Feghhi et al., 2025", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "levin2026_speech", "label": "Levin et al., 2026\n(T12/T15/T16)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Levin et al., 2026", "is_open_vocab": False, "openness_code": "P"},
-        {"id": "yzhang2026_bit", "label": "Y. Zhang et al., 2026\n(T12/T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Y. Zhang et al., 2026", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "nason2026", "label": "Nason-Tomaszewski\net al., 2026 (T16)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Nason-Tomaszewski et al., 2026", "is_open_vocab": False, "openness_code": "P"},
-        {"id": "boccato2026a", "label": "Boccato et al., 2026a\n(T12/T15/T16/T17)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Boccato et al., 2026a", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "jude2026a", "label": "Jude et al., 2026a (T17/T18)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Jude et al., 2026a", "is_open_vocab": False, "openness_code": 2},
-        {"id": "jude2026b", "label": "Jude et al., 2026b (T17)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Jude et al., 2026b", "is_open_vocab": False, "openness_code": 2},
-        {"id": "yoon2026", "label": "Yoon et al., 2026 (T12)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Yoon et al., 2026", "is_open_vocab": False, "openness_code": "P"},
-        {"id": "card2026", "label": "Card et al., 2026 (T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Card et al., 2026", "is_open_vocab": False, "openness_code": 0},
-        {"id": "fogg2026", "label": "Fogg et al., 2026\n(T12/T15/T16/T17/T21/T22)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Fogg et al., 2026", "is_open_vocab": False, "openness_code": "P"},
-        {"id": "zzhang2026_align", "label": "Z. Zhang et al., 2026\n(T12/T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Z. Zhang et al., 2026", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "pouratian2026", "label": "Pouratian et al., 2026\n(V1/V2/V3)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Pouratian et al., 2026", "is_open_vocab": False, "openness_code": 0},
-        {"id": "mccart2026", "label": "McCart et al., 2026 (T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "McCart et al., 2026", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "feng2026", "label": "Feng et al., 2026 (T12/T15)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Feng et al., 2026", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "boccato2026b", "label": "Boccato et al., 2026b\n(T12/T15/T16)", "vocab_num": 125000, "vocab_display": "125k", "study_key": "Boccato et al., 2026b", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "fan2023", "label": "Fan et al., 2023 (T5)", "vocab_num": 130000, "vocab_display": "130k", "study_key": "Fan et al., 2023", "is_open_vocab": False, "openness_code": 2},
-        {"id": "karpowicz2024", "label": "Karpowicz et al., 2024 (T5)", "vocab_num": 130000, "vocab_display": "130k", "study_key": "Karpowicz et al., 2024", "is_open_vocab": False, "openness_code": "R"},
-        {"id": "willett2021", "label": "Willett et al., 2021 (T5)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Willett et al., 2021", "is_open_vocab": True, "openness_code": 2},
-        {"id": "wairagkar2025", "label": "Wairagkar et al., 2025 (T15)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Wairagkar et al., 2025", "is_open_vocab": True, "openness_code": 2},
-        {"id": "levin2026_handwriting", "label": "Levin et al., 2026\n(T5/T12/T18)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Levin et al., 2026", "is_open_vocab": True, "openness_code": "P"},
-        {"id": "wairagkar2026", "label": "Wairagkar et al., 2026 (T15)", "vocab_num": 300000, "vocab_display": "open", "study_key": "Wairagkar et al., 2026", "is_open_vocab": True, "openness_code": "R"},
-    ],
-    "panel_b_dataset_size": [
-        {"id": "willett2021", "label": "Willett et al., 2021 (T5)", "released_sentences": 1000, "sentences_display": "1,000", "study_key": "Willett et al., 2021", "span_note": "10 d/sess\n95 blks\nspan 253 d", "openness_code": 2},
-        {"id": "willett2023", "label": "Willett et al., 2023 (T12)", "released_sentences": 9680, "sentences_display": "9,680", "study_key": "Willett et al., 2023", "span_note": "24 d/sess\n275 blks\nspan 120 d", "openness_code": 2},
-        {"id": "fan2023", "label": "Fan et al., 2023 (T5)", "released_sentences": 1315, "sentences_display": "1,315", "study_key": "Fan et al., 2023", "span_note": "21 d/sess\n105 blks\nspan 287 d", "openness_code": 2},
-        {"id": "card2024", "label": "Card et al., 2024 (T15)", "released_sentences": 9498, "sentences_display": "9,498", "study_key": "Card et al., 2024", "span_note": "45 d/sess\n265 blks\nspan 612 d", "openness_code": 2},
-        {"id": "wairagkar2025", "label": "Wairagkar et al., 2025 (T15)", "released_sentences": 8489, "sentences_display": "8,489", "study_key": "Wairagkar et al., 2025", "span_note": "37 d/sess\nblks n/a\nspan 171 d", "openness_code": 2},
-        {"id": "kunz2025", "label": "Kunz et al., 2025 (T12)", "released_sentences": 500, "sentences_display": "500", "study_key": "Kunz et al., 2025", "span_note": "1 d/sess\n12 blks\nspan 1 d", "openness_code": 2},
-        {"id": "kunz2025", "label": "Kunz et al., 2025 (T15)", "released_sentences": 720, "sentences_display": "720", "study_key": "Kunz et al., 2025", "span_note": "3 d/sess\n18 blks\nspan 309 d", "openness_code": 2},
-        {"id": "kunz2025", "label": "Kunz et al., 2025 (T16)", "released_sentences": 450, "sentences_display": "450", "study_key": "Kunz et al., 2025", "span_note": "2 d/sess\n14 blks\nspan 234 d", "openness_code": 2},
-        {"id": "jude2026a", "label": "Jude et al., 2026a (T17)", "released_sentences": 668, "sentences_display": "668", "study_key": "Jude et al., 2026a", "span_note": "8 d/sess\n47 blks\nspan 89 d", "openness_code": 2},
-        {"id": "jude2026a", "label": "Jude et al., 2026a (T18)", "released_sentences": 1035, "sentences_display": "1,035", "study_key": "Jude et al., 2026a", "span_note": "8 d/sess\n89 blks\nspan 119 d", "openness_code": 2},
-        {"id": "jude2026b", "label": "Jude et al., 2026b (T17)", "released_sentences": 3674, "sentences_display": "3,674", "study_key": "Jude et al., 2026b", "span_note": "13 d/sess\n96 blks\nspan 141 d", "openness_code": 2},
-    ],
-    "panel_cd_online_wer_speed": [
-        {"id": "willett2021", "label": "Willett et al., 2021 (T5)", "wer_mean": 23.856230721351423, "wer_sd": 8.383983976146865, "speed_wpm_mean": 15.4, "speed_wpm_sd": 2.2, "study_key": "Willett et al., 2021", "vocab_tag": "open", "wer_caliber": "mean\u00b1SD\n5 of 10 d", "speed_caliber": "mean\u00b1SD\u2020\n5 of 10 d", "openness_code": 2},
-        {"id": "willett2023", "label": "Willett et al., 2023 (T12)", "wer_mean": 23.841040653570122, "wer_sd": 1.7945886796790445, "speed_wpm_mean": 65.3, "speed_wpm_sd": 0.9, "study_key": "Willett et al., 2023", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n5 of 24 d", "speed_caliber": "mean\u00b1SD\u2021\n5 of 24 d", "openness_code": 2},
-        {"id": "fan2023", "label": "Fan et al., 2023 (T5)", "wer_mean": 4.0181914674499195, "wer_sd": 1.198611886242901, "speed_wpm_mean": 14.6, "speed_wpm_sd": 2.2, "study_key": "Fan et al., 2023", "vocab_tag": "130k", "wer_caliber": "mean\u00b1SD\n10 of 21 d", "speed_caliber": "mean\u00b1SD\n15 eval d\n(10 released)", "openness_code": 2},
-        {"id": "card2024", "label": "Card et al., 2024 (T15)", "wer_mean": 4.873551646842313, "wer_sd": 3.287549006045797, "speed_wpm_mean": 32.5, "speed_wpm_sd": 2.7, "study_key": "Card et al., 2024", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n14 of 45 d", "speed_caliber": "mean\u00b1SD\n14 of 45 d", "openness_code": 2},
-        {"id": "wairagkar2025", "label": "Wairagkar et al., 2025 (T15)", "wer_mean": 43.75, "wer_sd": None, "speed_wpm_mean": None, "speed_wpm_sd": None, "study_key": "Wairagkar et al., 2025", "vocab_tag": "open", "wer_caliber": "listener median*\n90 trials", "speed_caliber": "n/r", "openness_code": 2},
-        {"id": "kunz2025", "label": "Kunz et al., 2025 (T12)", "wer_mean": 22.85012285012285, "wer_sd": None, "speed_wpm_mean": None, "speed_wpm_sd": None, "study_key": "Kunz et al., 2025", "vocab_tag": "50-w", "wer_caliber": "single day\n1 of 1 d", "speed_caliber": "n/r", "openness_code": 2},
-        {"id": "kunz2025", "label": "Kunz et al., 2025 (T15)", "wer_mean": 43.34498739734938, "wer_sd": 23.77911738342597, "speed_wpm_mean": None, "speed_wpm_sd": None, "study_key": "Kunz et al., 2025", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n2 of 3 d", "speed_caliber": "n/r", "openness_code": 2},
-        {"id": "kunz2025", "label": "Kunz et al., 2025 (T16)", "wer_mean": 44.39252336448598, "wer_sd": None, "speed_wpm_mean": None, "speed_wpm_sd": None, "study_key": "Kunz et al., 2025", "vocab_tag": "125k", "wer_caliber": "single day\n1 of 2 d", "speed_caliber": "n/r", "openness_code": 2},
-        {"id": "jude2026a", "label": "Jude et al., 2026a (T17)", "wer_mean": 10.517220558960716, "wer_sd": 3.110311652605213, "speed_wpm_mean": 6.8, "speed_wpm_sd": 1.8, "study_key": "Jude et al., 2026a", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n6 of 8 d", "speed_caliber": "mean\u00b1SD\u2020\n6 of 8 d", "openness_code": 2},
-        {"id": "jude2026a", "label": "Jude et al., 2026a (T18)", "wer_mean": 3.509747068899593, "wer_sd": 0.6490983995037024, "speed_wpm_mean": 14.0, "speed_wpm_sd": 4.5, "study_key": "Jude et al., 2026a", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n7 of 8 d", "speed_caliber": "mean\u00b1SD\u2020\n7 of 9 d", "openness_code": 2},
-        {"id": "jude2026b", "label": "Jude et al., 2026b (T17)", "wer_mean": 66.4803839360672, "wer_sd": 18.12429021064479, "speed_wpm_mean": 34.1, "speed_wpm_sd": 7.7, "study_key": "Jude et al., 2026b", "vocab_tag": "125k", "wer_caliber": "mean\u00b1SD\n4 of 13 d", "speed_caliber": "mean\u00b1SD\u2020\n8 of 13 d", "openness_code": 2},
-    ],
+# Figure 2 data helpers:
+#   - Panel (a) (vocabulary funnel) is derived directly from `studies.yaml`
+#     via `_build_fig2_panel_a(studies)` so new studies appear automatically.
+#   - Panels (b)-(g) (open-dataset size, online WER/speed, and original-paper
+#     pre-LM vs. post-LM phase diagrams) are loaded from the sibling
+#     `fig2_data.json` file (exported by the review repo's
+#     `scripts/export_fig2_to_timeline.py`), keeping `render_timeline.py`
+#     strictly self-contained.
+_FIG2_OPENNESS_CODE: dict[str, Any] = {
+    "open": 2,
+    "on_request": 1,
+    "closed": 0,
+    "preprint": "P",
+    "reanalysis": "R",
 }
+_FIG2_NON_ENGLISH_PIDS = {"Z1", "F1"}
+_FIG2_DATA_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "fig2_data.json"
+)
+
+
+def _parse_fig2_vocab(vocab_str: str) -> tuple[int, str, bool] | None:
+    """Parse metrics.vocab_size into (vocab_num, vocab_display, is_open_vocab)."""
+    s = (vocab_str or "").strip()
+    if s.lower() == "open vocab":
+        return 300000, "open", True
+    if not s.lower().startswith("vocab "):
+        return None
+    val = s[6:].strip()
+    if val in ("n/r", "") or not re.match(r"^\d", val):
+        return None
+    m_range = re.match(r"^(\d+)[-\u2013](\d+)$", val)
+    if m_range:
+        lo, hi = m_range.group(1), m_range.group(2)
+        return int(hi), f"{lo}\u2013{hi}", False
+    m_k = re.match(r"^(\d+)k$", val, re.IGNORECASE)
+    if m_k:
+        return int(m_k.group(1)) * 1000, f"{m_k.group(1)}k", False
+    num = int(val.replace(",", ""))
+    return num, f"{num:,}", False
+
+
+def _format_fig2a_label(citation: str, pid_str: str) -> str:
+    """Format a Panel (a) x-tick label with a clean wrap for long entries."""
+    full = f"{citation} ({pid_str})"
+    if len(full) <= 29:
+        return full
+    if citation.startswith("Nason-Tomaszewski "):
+        return citation.replace("Nason-Tomaszewski ", "Nason-Tomaszewski\n", 1) + f" ({pid_str})"
+    return f"{citation}\n({pid_str})"
+
+
+def _build_fig2_panel_a(studies: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Derive Figure 2 Panel (a) vocabulary-funnel rows from studies.yaml."""
+    rows: list[dict[str, Any]] = []
+    for s in studies:
+        if s.get("tier") == "news" or s.get("evidence_tier") == "news":
+            continue
+        pids = [p.rstrip("\u25b2\u25b3") for p in s.get("participants", [])]
+        if any(pid in _FIG2_NON_ENGLISH_PIDS for pid in pids):
+            continue
+        vocab_raw = (s.get("metrics") or {}).get("vocab_size", "")
+        parsed = _parse_fig2_vocab(vocab_raw)
+        if parsed is None:
+            continue
+        vocab_num, vocab_display, is_open = parsed
+        pid_str = "/".join(pids)
+        avail = s.get("open") or s.get("data_availability")
+        rows.append({
+            "id": s["id"],
+            "label": _format_fig2a_label(s["citation"], pid_str),
+            "vocab_num": vocab_num,
+            "vocab_display": vocab_display,
+            "study_key": s["citation"],
+            "is_open_vocab": is_open,
+            "openness_code": _FIG2_OPENNESS_CODE[avail],
+        })
+    rows.sort(key=lambda r: r["vocab_num"])
+    return rows
+
+
+def _load_fig2_data() -> dict[str, Any]:
+    """Load Panels (b)-(g) data from fig2_data.json next to this script."""
+    if not os.path.exists(_FIG2_DATA_PATH):
+        raise FileNotFoundError(
+            f"Missing {_FIG2_DATA_PATH}; export it from the review repo via "
+            "scripts/export_fig2_to_timeline.py"
+        )
+    with open(_FIG2_DATA_PATH, encoding="utf-8") as fh:
+        return json.load(fh)
+
 
 # 2026-12-22: The interactive edition's "Open Data" table draws all of its
 # data from studies.yaml (single source of truth, auto-mirrored to
@@ -1510,10 +1539,10 @@ FIG2_UPPER_DATA: dict[str, list[dict[str, Any]]] = {
 
 def _build_fig2_upper_svg(
     studies: list[dict[str, Any]], verify_overlaps: bool = True
-) -> tuple[str, int, int]:
-    """Render Figure 2's upper half (Panels a-d + funnel brace) as interactive SVG.
+) -> tuple[str, int, int, int]:
+    """Render Figure 2 (Panels a-g + two green funnel braces) as interactive SVG.
 
-    Constructs the exact Matplotlib layout for Panels (a)-(d), runs the pairwise
+    Constructs the exact Matplotlib layout for Panels (a)-(g), runs the pairwise
     text bounding-box overlap check when ``verify_overlaps`` is True, and emits
     semantic, clickable SVG markup linked to each study's timeline ``id``.
 
@@ -1532,6 +1561,8 @@ def _build_fig2_upper_svg(
         SVG viewBox width.
     vh : int
         SVG viewBox height.
+    n_panel_a : int
+        Number of studies plotted in Panel (a).
     """
     import html as html_lib
     import matplotlib.patches as mpatches
@@ -1539,13 +1570,18 @@ def _build_fig2_upper_svg(
     from matplotlib.path import Path as MplPath
     from matplotlib.text import Text
 
+    fig2_data = _load_fig2_data()
+    orig_phase = fig2_data["orig_phase"]
     valid_ids = {rec["id"] for rec in studies}
-    rows_a = FIG2_UPPER_DATA["panel_a_vocab_funnel"]
-    rows_b = FIG2_UPPER_DATA["panel_b_dataset_size"]
-    rows_cd = FIG2_UPPER_DATA["panel_cd_online_wer_speed"]
+    rows_a = _build_fig2_panel_a(studies)
+    rows_b = fig2_data["panel_b_dataset_size"]
+    rows_cd = fig2_data["panel_cd_online_wer_speed"]
     for grp in (rows_a, rows_b, rows_cd):
         for r in grp:
-            assert r["id"] in valid_ids, f"Unknown study id {r['id']!r} in FIG2_UPPER_DATA"
+            assert r["id"] in valid_ids, f"Unknown study id {r['id']!r} in fig2_data.json"
+    for mod in ("speech", "character"):
+        for r in orig_phase[mod].values():
+            assert r["id"] in valid_ids, f"Unknown study id {r['id']!r} in fig2_data.json orig_phase"
 
     open_how = {
         "Willett et al., 2021": "brain-to-text\nwithout\nlanguage model",
@@ -1554,10 +1590,22 @@ def _build_fig2_upper_svg(
         "Wairagkar et al., 2026": "brain-to-voice",
     }
 
-    fig_h = 14.05
-    fig = plt.figure(figsize=(22.4, fig_h), dpi=200)
-    outer = fig.add_gridspec(3, 1, height_ratios=(1.02, 0.08, 0.96), hspace=0.830447)
-    fig.subplots_adjust(left=0.045, right=0.985, top=1.0 - 0.92 / fig_h, bottom=2.95 / fig_h)
+    # 3-row layout: Row 1 (a) vocab funnel, Row 2 (b-d) 8 open-data studies,
+    # Row 3 (e-g) original-paper PER/CER vs. WER phase diagrams (1:1 square).
+    fig_w = 22.4
+    row12_span = 10.18
+    top_margin = 0.92
+    row2_to_row3 = 2.65
+    row3_h = 6.00
+    bot_margin = 0.80
+    fig_h = top_margin + row12_span + row2_to_row3 + row3_h + bot_margin
+    fig = plt.figure(figsize=(fig_w, fig_h), dpi=200)
+    outer = fig.add_gridspec(
+        3, 1, height_ratios=(1.02, 0.08, 0.96), hspace=0.830447,
+        left=0.045, right=0.985,
+        top=1.0 - top_margin / fig_h,
+        bottom=(bot_margin + row3_h + row2_to_row3) / fig_h,
+    )
 
     ax1 = fig.add_subplot(outer[0])
     for x, r in enumerate(rows_a):
@@ -1670,9 +1718,8 @@ def _build_fig2_upper_svg(
         fontsize=9.8, fontweight="bold"
     )
     dagger_note = (
-        "(c) equal-day mean \u00b1 sample SD of daily online WERs recomputed from released\n"
-        "decode outputs; single days have no SD; * published listener median\n"
-        "(d) speed as reported: \u2020 released trial timing, \u2021 digitized markers; whiskers: SD"
+        "(c, d) equal-day mean \u00b1 sample SD recomputed from released daily\n"
+        "decode outputs & trial timing; single days have no SD; * listener median"
     )
     ax2.text(0.98, 0.985, dagger_note, transform=ax2.transAxes, ha="right", va="top",
              fontsize=6.0, color="#555555", linespacing="normal")
@@ -1696,21 +1743,22 @@ def _build_fig2_upper_svg(
         ax3.text(x, top * 1.32,
                  f"vocab {r['vocab_tag']}\n{r['speed_caliber']}",
                  ha="center", va="bottom", fontsize=4.6, color="#555555", linespacing="normal")
-    LX = 3.92
-    for spd_v, spd_lab, above in (
-            (160, "160 wpm natural conversation (Card et al., 2024)", True),
-            (51.6, "51.6 wpm keyboard typing (Dhakal et al., 2018)", True),
-            (36.2, "36.2 wpm smartphone typing (Palin et al., 2019)", True),
-            (25.1, "25.1 wpm handwriting (Kaifosh et al., 2025)", True),
-            (10, "5\u201310 wpm eye typing (Hamid & Kristensson, 2024)", True),
-            (8, "8 wpm point-and-click BCI (Willett et al., 2021)", False)):
+    LX = 10.45
+    for spd_v, spd_lab, ly, lx_lead in (
+            (160, "160 wpm natural conversation (Card et al., 2024)", 172.0, None),
+            (51.6, "51.6 wpm keyboard typing (Dhakal et al., 2018)", 142.0, 5.50),
+            (36.2, "36.2 wpm smartphone typing (Palin et al., 2019)", 120.0, 6.50),
+            (25.1, "25.1 wpm handwriting (Kaifosh et al., 2025)", 101.0, 7.50),
+            (10, "5\u201310 wpm eye typing (Hamid & Kristensson, 2024)", 85.0, 8.50),
+            (8, "8 wpm point-and-click BCI (Willett et al., 2021)", 72.0, 9.50)):
         ax3.axhline(spd_v, color="#7F7F7F", linewidth=0.9, linestyle=(0, (4, 2)))
-        yv = spd_v * 1.04 if above else spd_v / 1.05
-        t_obj = ax3.text(LX, yv, spd_lab, ha="left",
-                         va="bottom" if above else "top", fontsize=5.6,
+        if lx_lead is not None:
+            ax3.plot([lx_lead, lx_lead], [spd_v, ly * 0.99], color="#999999", lw=0.55, zorder=2)
+        t_obj = ax3.text(LX, ly, spd_lab, ha="right",
+                         va="bottom", fontsize=5.6,
                          color="#666666", zorder=3,
                          bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.88))
-        d_badges.append((yv, spd_lab, above, t_obj))
+        d_badges.append((spd_v, spd_lab, ly, lx_lead, t_obj))
     ax3.set_yscale("log")
     ax3.set_ylim(1.5, 420)
     ax3.set_yticks([2, 5, 10, 20, 50, 100, 200])
@@ -1729,6 +1777,110 @@ def _build_fig2_upper_svg(
                   fontsize=9.8, fontweight="bold")
     ax3.text(0.98, 0.985, dagger_note, transform=ax3.transAxes, ha="right", va="top",
              fontsize=6.0, color="#555555", linespacing="normal")
+
+    # ---- Row 3: Panels (e), (f), (g) — original-paper day-level phase diagrams ----
+    ax_l_in = 0.045 * fig_w
+    ax_w_tot = (0.985 - 0.045) * fig_w
+    gap3 = (ax_w_tot - 3.0 * row3_h) / 2.0
+    ax_e = fig.add_axes([ax_l_in / fig_w, bot_margin / fig_h, row3_h / fig_w, row3_h / fig_h])
+    ax_f = fig.add_axes([(ax_l_in + row3_h + gap3) / fig_w, bot_margin / fig_h, row3_h / fig_w, row3_h / fig_h])
+    ax_g = fig.add_axes([(ax_l_in + 2.0 * (row3_h + gap3)) / fig_w, bot_margin / fig_h, row3_h / fig_w, row3_h / fig_h])
+
+    c_guide = "#888888"
+    c_diag = "#999999"
+    c_open = OPEN_C[2]
+    per_sess = orig_phase["speech"]
+    cer_sess = orig_phase["character"]
+    ppw = orig_phase["_meta"]["phonemes_per_word_pooled"]
+    cpw_f = orig_phase["_meta"]["chars_per_word_typing"]
+    cpw_g = orig_phase["_meta"]["chars_per_word_handwriting"]
+
+    phase_specs = [
+        (
+            ax_e, per_sess,
+            [
+                ("Willett 2023 (T12)", "o", "Willett '23 (T12)"),
+                ("Card 2024 (T15)", "s", "Card '24 (T15)"),
+                ("Jude 2026b (T17)", "D", "Jude '26b (T17)"),
+            ],
+            "per", 75.0, 100.0, ppw, [0, 20, 40, 60, 80, 100],
+            "lower right", None,
+            (5.0, 95.0, f"no-LM:\n1\u2212(1\u2212PER)^{ppw:.1f}"),
+            (64.0, 58.0, "WER = PER"),
+            "raw PER per day (%)", "WER after LM (%)",
+            "(e) 3 speech studies",
+        ),
+        (
+            ax_f, cer_sess,
+            [
+                ("Jude 2026a (T17)", "D", "Jude '26a (T17)"),
+                ("Jude 2026a (T18)", "^", "Jude '26a (T18)"),
+            ],
+            "cer", 100.0 * (1.0 - 0.60 ** (1.0 / cpw_f)), 40.0, cpw_f,
+            [0, 10, 20, 30, 40], "upper left", (0.24, 0.99),
+            (9.5, 28.8, f"no-LM:\n1\u2212(1\u2212CER)^{cpw_f:.1f}"),
+            (23.5, 21.0, "WER = CER"),
+            "raw CER per day (%)", "WER after LM (%)",
+            "(f) 1 typing study",
+        ),
+        (
+            ax_g, cer_sess,
+            [
+                ("Willett 2021 (T5)", "o", "Willett '21 (T5)"),
+                ("Fan 2023 (T5)", "s", "Fan '23 (T5)"),
+            ],
+            "cer", 100.0 * (1.0 - 0.60 ** (1.0 / cpw_g)), 40.0, cpw_g,
+            [0, 10, 20, 30, 40], "upper left", (0.24, 0.99),
+            (8.5, 28.8, f"no-LM:\n1\u2212(1\u2212CER)^{cpw_g:.1f}"),
+            (23.5, 21.0, "WER = CER"),
+            "raw CER per day (%)", "WER after LM (%)",
+            "(g) 2 handwriting studies",
+        ),
+    ]
+
+    for (ax_p, pdata, series, xkey, curve_x_max, lim, exp_v, ticks_p,
+         leg_loc, leg_anchor, nolm_spec, diag_spec, xlab_p, ylab_p, title_p) in phase_specs:
+        x_curve = [curve_x_max * k / 199.0 for k in range(200)]
+        y_curve = [100.0 * (1.0 - (1.0 - xc / 100.0) ** exp_v) for xc in x_curve]
+        ax_p.plot(x_curve, y_curve, ls="-.", lw=1.1, color=c_guide, zorder=1.2)
+        ax_p.plot([0.0, lim], [0.0, lim], ls="--", lw=1.1, color=c_diag, zorder=1)
+        handles_p = []
+        for name_p, m_p, lab_base in series:
+            v_p = pdata[name_p]
+            n_days = len(v_p["sessions"])
+            ax_p.scatter([d[xkey] for d in v_p["sessions"]],
+                         [d["wer"] for d in v_p["sessions"]],
+                         s=36, marker=m_p, facecolor="none", edgecolor=c_open,
+                         lw=1.1, alpha=0.45, zorder=3)
+            ax_p.scatter([v_p["pooled"][xkey]], [v_p["pooled"]["wer"]],
+                         s=130, marker=m_p, facecolor="none", edgecolor=c_open,
+                         lw=2.1, alpha=1.0, zorder=4)
+            handles_p.append(
+                Line2D([0], [0], ls="none", marker=m_p, markersize=6.0,
+                       markerfacecolor="none", markeredgecolor=c_open,
+                       markeredgewidth=1.3,
+                       label=f"{lab_base}, {n_days} days")
+            )
+        lkw: dict[str, Any] = {} if leg_anchor is None else {"bbox_to_anchor": leg_anchor}
+        ax_p.legend(handles=handles_p, frameon=True, facecolor="white",
+                    edgecolor="none", framealpha=0.88, fontsize=7.6,
+                    title="Small = day, Large = pooled", title_fontsize=7.6,
+                    loc=leg_loc, borderaxespad=0.25, labelspacing=0.28,
+                    handlelength=1.1, handletextpad=0.4, **lkw)
+        ax_p.text(nolm_spec[0], nolm_spec[1], nolm_spec[2],
+                  fontsize=8.2, color="#666666", ha="left", va="top",
+                  linespacing=1.2)
+        ax_p.text(diag_spec[0], diag_spec[1], diag_spec[2],
+                  fontsize=8.2, color="#777777", ha="left", va="top",
+                  rotation=45, rotation_mode="anchor")
+        ax_p.set_xlim(0, lim)
+        ax_p.set_ylim(0, lim)
+        ax_p.set_xticks(ticks_p)
+        ax_p.set_yticks(ticks_p)
+        ax_p.set_aspect("equal", adjustable="box")
+        ax_p.set_xlabel(xlab_p, fontsize=9.0)
+        ax_p.set_ylabel(ylab_p, fontsize=9.0)
+        ax_p.set_title(title_p, fontsize=9.8, fontweight="bold")
 
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
@@ -1916,7 +2068,7 @@ def _build_fig2_upper_svg(
         ("reanalysis", OPEN_C["R"], "reanalysis on open data"),
     ]
     leg_y = 18.0
-    leg_xs = [605.0, 740.0, 910.0, 1050.0, 1170.0]
+    leg_xs = [760.0, 895.0, 1065.0, 1205.0, 1325.0]
     for (val, col, lab), lx in zip(leg_items, leg_xs):
         s.append(f'<g class="lg-row" data-dim="data_availability" data-val="{val}" style="cursor:pointer">')
         s.append(f'<rect x="{lx:.1f}" y="{leg_y - 5.5:.1f}" width="17" height="10" '
@@ -1924,16 +2076,6 @@ def _build_fig2_upper_svg(
         s.append(f'<text x="{lx + 23:.1f}" y="{leg_y:.1f}" font-size="{8.4 * PT:.2f}" '
                  f'fill="#1f2937" dominant-baseline="central">{esc(lab)}</text>')
         s.append("</g>")
-    # 6th legend item: our reproduction (matches Figure 2's lower-half bracket color)
-    rep_c = "#3C5488"
-    repro_url = "https://github.com/Physics-Lee/communication-neuroprostheses-reproduction"
-    repro_html_url = "https://physics-lee.github.io/communication-neuroprostheses-reproduction/"
-    s.append(f'<a href="{repro_url}" target="_blank" rel="noopener" style="text-decoration:none">')
-    s.append(f'<rect x="1395.0" y="{leg_y - 5.5:.1f}" width="17" height="10" '
-             f'fill="{rep_c}" fill-opacity="0.35" stroke="{rep_c}" stroke-width="{SW(0.8)}"/>')
-    s.append(f'<text x="1418.0" y="{leg_y:.1f}" font-size="{8.4 * PT:.2f}" '
-             f'fill="#1f2937" dominant-baseline="central">our reproduction</text>')
-    s.append("</a>")
 
     # ---- Panel (a) ----
     minor_locs = [m * 10 ** k for k in range(0, 6) for m in range(2, 10) if m * 10 ** k >= 2.5]
@@ -2148,13 +2290,18 @@ def _build_fig2_upper_svg(
         _, sy_l = d2svg(ax3, 0, spd_v)
         s.append(f'<line x1="{d_x0:.1f}" y1="{sy_l:.1f}" x2="{d_x1:.1f}" y2="{sy_l:.1f}" '
                  f'stroke="#7F7F7F" stroke-width="{SW(0.9)}" stroke-dasharray="5.5,2.8"/>')
-    for ly_d, spd_lab, above, t_obj in d_badges:
+    for spd_v, spd_lab, ly_d, lx_lead, t_obj in d_badges:
+        if lx_lead is not None:
+            lx_s, y0_s = d2svg(ax3, lx_lead, spd_v)
+            _, y1_s = d2svg(ax3, lx_lead, ly_d * 0.99)
+            s.append(f'<line x1="{lx_s:.1f}" y1="{y0_s:.1f}" x2="{lx_s:.1f}" y2="{y1_s:.1f}" '
+                     f'stroke="#999999" stroke-width="{SW(0.55)}"/>')
         bp = t_obj.get_bbox_patch().get_window_extent(renderer)
         s.append(f'<rect x="{SX(bp.x0):.1f}" y="{SY(bp.y1):.1f}" width="{bp.width * 0.5:.1f}" '
                  f'height="{bp.height * 0.5:.1f}" rx="2.5" fill="#ffffff" fill-opacity="0.88"/>')
         tx, ty = d2svg(ax3, LX, ly_d)
-        s.append(multiline_svg(tx, ty, spd_lab, 5.6, "#666666", anchor="start",
-                               va="bottom" if above else "top"))
+        s.append(multiline_svg(tx, ty, spd_lab, 5.6, "#666666", anchor="end",
+                               va="bottom"))
     s.append(multiline_svg(
         d_x0 + 0.98 * (d_x1 - d_x0), d_y0 + 0.015 * (c_y1 - c_y0),
         dagger_note, 6.0, "#555555", anchor="end", va="top"
@@ -2203,83 +2350,199 @@ def _build_fig2_upper_svg(
         s.append(rot_xtick_svg(cx, d_y1 + 6.0, lbl_txt, 6.4))
         s.append("</g>")
 
-    # ---- Second Curly Bracket (gathering Panel c bars -> reproduction repository) ----
-    lbl_y0_rep = min(
-        inv_fig.transform_bbox(lbl.get_window_extent(renderer)).y0
-        for lbl in (*ax_b.get_xticklabels(), *ax2.get_xticklabels(), *ax3.get_xticklabels())
-    )
-    _, sy_lbl_bot = f2svg(0, lbl_y0_rep)
-    drop_pts_c = []
+    # ---- Second Green Funnel (Panel c 6 brain-to-text papers -> Row 3 Panels e-g) ----
+    b2t_keys = {
+        "Willett et al., 2021", "Willett et al., 2023", "Fan et al., 2023",
+        "Card et al., 2024", "Jude et al., 2026a", "Jude et al., 2026b",
+    }
+    b2t_idx = [i for i, r in enumerate(rows_cd) if r["study_key"] in b2t_keys]
+    drop_pts2 = []
+    min_lbl_y0_2 = 1.0
     for i, lbl in enumerate(ax2.get_xticklabels()):
         bb_c = inv_fig.transform_bbox(lbl.get_window_extent(renderer))
-        x_anchor_c = 0.5 * (bb_c.x0 + bb_c.x1)
-        bar_x_c = inv_fig.transform(ax2.transData.transform((i, 0)))[0]
-        x_pt_c = 0.65 * bar_x_c + 0.35 * x_anchor_c
-        sx_pt_c, sy_top_c = f2svg(x_pt_c, bb_c.y0 - 0.0042)
-        drop_pts_c.append((rows_cd[i]["id"], sx_pt_c, sy_top_c))
+        if bb_c.y0 < min_lbl_y0_2:
+            min_lbl_y0_2 = bb_c.y0
+        if i in b2t_idx:
+            x_anchor_c = 0.5 * (bb_c.x0 + bb_c.x1)
+            bar_x_c = inv_fig.transform(ax2.transData.transform((i, 0)))[0]
+            x_pt_c = 0.65 * bar_x_c + 0.35 * x_anchor_c
+            drop_pts2.append((rows_cd[i]["id"], x_pt_c, bb_c.y0 - 0.0035))
 
-    cor_rep_svg = 84.0
-    sy_bus_c = sy_lbl_bot + 0.28 * cor_rep_svg
-    sy_apex_r = sy_lbl_bot + 0.42 * cor_rep_svg
-    sy_arm_r = sy_lbl_bot + 0.70 * cor_rep_svg
-    sy_tip_r = sy_lbl_bot + 0.95 * cor_rep_svg
+    title_y1_3 = max(
+        inv_fig.transform_bbox(ax.title.get_window_extent(renderer)).y1
+        for ax in (ax_e, ax_f, ax_g)
+    )
+    brace2_x0 = ax_e.get_position().x0
+    brace2_x1 = ax_g.get_position().x1
+    brace2_xm = 0.5 * (brace2_x0 + brace2_x1)
 
-    for sid_c, sx_pt_c, sy_top_c in drop_pts_c:
-        is_star = sid_c in STAR_IDS
+    # Match the second funnel's stem length, brace height, and title clearance to the first.
+    y_tip2 = title_y1_3 + (y_tip - title_y1)
+    y_arm2 = y_tip2 + (y_arm - y_tip)
+    y_apex2 = y_arm2 + (y_apex - y_arm)
+    y_bus2 = min(min_lbl_y0_2 - 0.008, y_apex2 + (y_bus - y_apex))
+
+    _, sy_bus2 = f2svg(0, y_bus2)
+    _, sy_apex2 = f2svg(0, y_apex2)
+    _, sy_arm2 = f2svg(0, y_arm2)
+    _, sy_tip2 = f2svg(0, y_tip2)
+    sx_b20, _ = f2svg(brace2_x0, 0)
+    sx_b21, _ = f2svg(brace2_x1, 0)
+    sx_b2m, _ = f2svg(brace2_xm, 0)
+
+    for sid_c, x_pt_c, y_top_c in drop_pts2:
+        sx_pt_c, sy_top_c = f2svg(x_pt_c, y_top_c)
         s.append(f'<g class="f2-drop" data-id="{sid_c}">')
-        if is_star:
-            s.append(f'<line x1="{sx_pt_c:.1f}" y1="{sy_top_c:.1f}" x2="{sx_pt_c:.1f}" y2="{sy_bus_c:.1f}" '
-                     f'stroke="{rep_c}" stroke-width="{SW(1.85)}" stroke-linecap="round" opacity="0.98"/>')
-            s.append(f'<circle cx="{sx_pt_c:.1f}" cy="{sy_top_c:.1f}" r="3.2" fill="{rep_c}" opacity="0.98"/>')
-            s.append(f'<circle cx="{sx_pt_c:.1f}" cy="{sy_top_c:.1f}" r="1.2" fill="#ffffff"/>')
-        else:
-            s.append(f'<line x1="{sx_pt_c:.1f}" y1="{sy_top_c:.1f}" x2="{sx_pt_c:.1f}" y2="{sy_bus_c:.1f}" '
-                     f'stroke="{rep_c}" stroke-width="{SW(0.95)}" stroke-dasharray="3.2,2.4" stroke-linecap="round" opacity="0.45"/>')
-            s.append(f'<circle cx="{sx_pt_c:.1f}" cy="{sy_top_c:.1f}" r="1.8" fill="{rep_c}" opacity="0.48"/>')
+        s.append(f'<line x1="{sx_pt_c:.1f}" y1="{sy_top_c:.1f}" x2="{sx_pt_c:.1f}" y2="{sy_bus2:.1f}" '
+                 f'stroke="{guide_c}" stroke-width="{SW(1.15)}" stroke-linecap="round" opacity="0.85"/>')
+        s.append(f'<circle cx="{sx_pt_c:.1f}" cy="{sy_top_c:.1f}" r="2.4" fill="{guide_c}" opacity="0.9"/>')
         s.append("</g>")
 
-    s.append(f'<line x1="{drop_pts_c[0][1]:.1f}" y1="{sy_bus_c:.1f}" '
-             f'x2="{drop_pts_c[-1][1]:.1f}" y2="{sy_bus_c:.1f}" '
-             f'stroke="{rep_c}" stroke-width="{SW(1.25)}" stroke-linecap="round" opacity="0.88"/>')
-    s.append(f'<line x1="{sx_bm:.1f}" y1="{sy_bus_c:.1f}" x2="{sx_bm:.1f}" y2="{sy_apex_r:.1f}" '
-             f'stroke="{rep_c}" stroke-width="{SW(1.4)}" stroke-linecap="round" opacity="0.92"/>')
+    sx2_first, _ = f2svg(drop_pts2[0][1], 0)
+    sx2_last, _ = f2svg(drop_pts2[-1][1], 0)
+    s.append(f'<line x1="{sx2_first:.1f}" y1="{sy_bus2:.1f}" x2="{sx2_last:.1f}" y2="{sy_bus2:.1f}" '
+             f'stroke="{guide_c}" stroke-width="{SW(1.25)}" stroke-linecap="round" opacity="0.88"/>')
+    s.append(f'<line x1="{sx_b2m:.1f}" y1="{sy_bus2:.1f}" x2="{sx_b2m:.1f}" y2="{sy_apex2:.1f}" '
+             f'stroke="{guide_c}" stroke-width="{SW(1.4)}" stroke-linecap="round" opacity="0.92"/>')
 
-    brace_r_d = (
-        f"M {sx_b0:.1f} {sy_tip_r:.1f} "
-        f"C {sx_b0:.1f} {sy_arm_r:.1f}, {sx_b0 + 0.35 * dx_c:.1f} {sy_arm_r:.1f}, {sx_b0 + dx_c:.1f} {sy_arm_r:.1f} "
-        f"L {sx_bm - dx_c:.1f} {sy_arm_r:.1f} "
-        f"C {sx_bm - 0.35 * dx_c:.1f} {sy_arm_r:.1f}, {sx_bm:.1f} {sy_arm_r:.1f}, {sx_bm:.1f} {sy_apex_r:.1f} "
-        f"C {sx_bm:.1f} {sy_arm_r:.1f}, {sx_bm + 0.35 * dx_c:.1f} {sy_arm_r:.1f}, {sx_bm + dx_c:.1f} {sy_arm_r:.1f} "
-        f"L {sx_b1 - dx_c:.1f} {sy_arm_r:.1f} "
-        f"C {sx_b1 - 0.35 * dx_c:.1f} {sy_arm_r:.1f}, {sx_b1:.1f} {sy_arm_r:.1f}, {sx_b1:.1f} {sy_tip_r:.1f}"
+    brace2_d = (
+        f"M {sx_b20:.1f} {sy_tip2:.1f} "
+        f"C {sx_b20:.1f} {sy_arm2:.1f}, {sx_b20 + 0.35 * dx_c:.1f} {sy_arm2:.1f}, {sx_b20 + dx_c:.1f} {sy_arm2:.1f} "
+        f"L {sx_b2m - dx_c:.1f} {sy_arm2:.1f} "
+        f"C {sx_b2m - 0.35 * dx_c:.1f} {sy_arm2:.1f}, {sx_b2m:.1f} {sy_arm2:.1f}, {sx_b2m:.1f} {sy_apex2:.1f} "
+        f"C {sx_b2m:.1f} {sy_arm2:.1f}, {sx_b2m + 0.35 * dx_c:.1f} {sy_arm2:.1f}, {sx_b2m + dx_c:.1f} {sy_arm2:.1f} "
+        f"L {sx_b21 - dx_c:.1f} {sy_arm2:.1f} "
+        f"C {sx_b21 - 0.35 * dx_c:.1f} {sy_arm2:.1f}, {sx_b21:.1f} {sy_arm2:.1f}, {sx_b21:.1f} {sy_tip2:.1f}"
     )
-    s.append(f'<path d="{brace_r_d}" fill="none" stroke="{rep_c}" stroke-width="{SW(1.45)}" '
+    s.append(f'<path d="{brace2_d}" fill="none" stroke="{guide_c}" stroke-width="{SW(1.45)}" '
              f'stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>')
+    sx_ftxt2, sy_ftxt2 = f2svg(brace2_xm - 0.008, 0.5 * (y_bus2 + y_arm2) + 0.001)
     s.append(multiline_svg(
-        sx_bm - 0.012 * vw, 0.5 * (sy_bus_c + sy_arm_r),
-        "Our reproduction on a 64 GB RAM / RTX 5060 Ti (16 GB) home PC",
-        7.4, rep_c, anchor="end", va="center", weight="bold"
+        sx_ftxt2, sy_ftxt2,
+        "6 brain-to-text papers",
+        7.4, guide_c, anchor="end", va="center", weight="bold"
     ))
 
-    # Reproduction callout under the second bracket.
-    # Box height is 1.5x the original 42.0 (width unchanged); the two text lines
-    # keep their relative vertical position by scaling their offsets by 1.5 too.
-    box_w, box_h = 880.0, 63.0
-    box_x = sx_bm - 0.5 * box_w
-    box_y = sy_tip_r + 4.0
-    s.append(f'<a href="{repro_html_url}" target="_blank" rel="noopener" class="f2-repro-link" style="text-decoration:none">')
-    s.append(f'<rect x="{box_x:.1f}" y="{box_y:.1f}" width="{box_w:.1f}" height="{box_h:.1f}" rx="9" '
-             f'fill="#f5f7fc" stroke="{rep_c}" stroke-opacity="0.38" stroke-width="1.1"/>')
-    s.append(f'<text x="{sx_bm:.1f}" y="{box_y + 24.0:.1f}" font-size="{10.2 * PT:.2f}" '
-             f'font-weight="bold" fill="{rep_c}" text-anchor="middle" dominant-baseline="central">'
-             f'Please refer to our reproduction repositories (<tspan text-decoration="underline">link \u2197</tspan>).</text>')
-    s.append(f'<text x="{sx_bm:.1f}" y="{box_y + 47.25:.1f}" font-size="{9.5 * PT:.2f}" '
-             f'font-weight="bold" fill="#4b5563" text-anchor="middle" dominant-baseline="central">'
-             f'We promised to update the timeline and reproduction for future communication neuroprostheses studies.</text>')
-    s.append("</a>")
+    # ---- Row 3: Panels (e), (f), (g) — original-paper phase diagrams ----
+    def _phase_marker_svg(marker: str, cx: float, cy: float, r: float,
+                          sw: float, opacity: float, cls: str) -> str:
+        op_attr = f' opacity="{opacity:.2f}"' if opacity < 0.99 else ""
+        if marker == "o":
+            return (f'<circle class="{cls}" cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.2f}" '
+                    f'fill="none" stroke="{c_open}" stroke-width="{sw:.2f}"{op_attr}/>')
+        if marker == "s":
+            side = r * 1.78
+            return (f'<rect class="{cls}" x="{cx - 0.5 * side:.1f}" y="{cy - 0.5 * side:.1f}" '
+                    f'width="{side:.2f}" height="{side:.2f}" '
+                    f'fill="none" stroke="{c_open}" stroke-width="{sw:.2f}"{op_attr}/>')
+        if marker == "D":
+            d = r * 1.24
+            pts = f"{cx:.1f},{cy - d:.1f} {cx + d:.1f},{cy:.1f} {cx:.1f},{cy + d:.1f} {cx - d:.1f},{cy:.1f}"
+            return (f'<polygon class="{cls}" points="{pts}" '
+                    f'fill="none" stroke="{c_open}" stroke-width="{sw:.2f}"{op_attr}/>')
+        if marker == "^":
+            pts = _poly_pts(cx, cy, r * 1.26, 3, rot_deg=90.0)
+            return (f'<polygon class="{cls}" points="{pts}" '
+                    f'fill="none" stroke="{c_open}" stroke-width="{sw:.2f}"{op_attr}/>')
+        raise ValueError(f"Unsupported phase marker {marker!r}")
+
+    for (ax_p, pdata, series, xkey, curve_x_max, lim, exp_v, ticks_p,
+         leg_loc, leg_anchor, nolm_spec, diag_spec, xlab_p, ylab_p, title_p) in phase_specs:
+        ch_p, p_x0, p_x1, p_y0, p_y1 = draw_axes_chrome(
+            ax_p, ticks_p, [str(v) for v in ticks_p], ylab_p, title_p, title_fs=9.8
+        )
+        s.append(ch_p)
+        # X-axis ticks & xlabel
+        for xv in ticks_p:
+            sx_t, _ = d2svg(ax_p, xv, 0)
+            s.append(f'<line x1="{sx_t:.1f}" y1="{p_y1:.1f}" x2="{sx_t:.1f}" y2="{p_y1 + 3.5:.1f}" '
+                     f'stroke="#1f2937" stroke-width="{SW(0.8)}"/>')
+            s.append(f'<text x="{sx_t:.1f}" y="{p_y1 + 14.5:.1f}" font-size="{9.0 * PT:.2f}" '
+                     f'fill="#1f2937" text-anchor="middle">{xv}</text>')
+        xl_bb = ax_p.xaxis.label.get_window_extent(renderer)
+        xl_x = 0.5 * (p_x0 + p_x1)
+        xl_y = SY(0.5 * (xl_bb.y0 + xl_bb.y1))
+        s.append(f'<text x="{xl_x:.1f}" y="{xl_y:.1f}" font-size="{9.0 * PT:.2f}" fill="#1f2937" '
+                 f'text-anchor="middle" dominant-baseline="central">{esc(xlab_p)}</text>')
+
+        # Diagonal WER = PER / WER = CER
+        dx0_s, dy0_s = d2svg(ax_p, 0.0, 0.0)
+        dx1_s, dy1_s = d2svg(ax_p, lim, lim)
+        s.append(f'<line x1="{dx0_s:.1f}" y1="{dy0_s:.1f}" x2="{dx1_s:.1f}" y2="{dy1_s:.1f}" '
+                 f'stroke="{c_diag}" stroke-width="{SW(1.05)}" stroke-dasharray="5.5,3.5"/>')
+
+        # No-LM baseline curve
+        c_pts = []
+        for k in range(200):
+            xc = curve_x_max * k / 199.0
+            yc = 100.0 * (1.0 - (1.0 - xc / 100.0) ** exp_v)
+            px_s, py_s = d2svg(ax_p, xc, yc)
+            c_pts.append(f"{px_s:.1f},{py_s:.1f}")
+        s.append(f'<polyline points="{" ".join(c_pts)}" fill="none" stroke="{c_guide}" '
+                 f'stroke-width="{SW(1.05)}" stroke-dasharray="7.0,2.8,1.8,2.8"/>')
+
+        # Annotations: no-LM formula & rotated diagonal label
+        nl_x, nl_y = d2svg(ax_p, nolm_spec[0], nolm_spec[1])
+        s.append(multiline_svg(nl_x, nl_y, nolm_spec[2], 8.2, "#666666", anchor="start", va="top"))
+        dg_x, dg_y = d2svg(ax_p, diag_spec[0], diag_spec[1])
+        dg_fs = 8.2 * PT
+        s.append(f'<g transform="translate({dg_x:.1f},{dg_y:.1f}) rotate(-45)">'
+                 f'<text x="0" y="{0.82 * dg_fs:.1f}" font-size="{dg_fs:.2f}" '
+                 f'fill="#777777" text-anchor="start">{esc(diag_spec[2])}</text></g>')
+
+        # Legend box (background + title + interactive per-series rows)
+        leg_obj = ax_p.get_legend()
+        lbb = leg_obj.get_window_extent(renderer)
+        lx0, lx1 = SX(lbb.x0), SX(lbb.x1)
+        ly0, ly1 = SY(lbb.y1), SY(lbb.y0)
+        s.append(f'<rect x="{lx0:.1f}" y="{ly0:.1f}" width="{lx1 - lx0:.1f}" height="{ly1 - ly0:.1f}" '
+                 f'rx="4" fill="#ffffff" fill-opacity="0.90"/>')
+        ltitle = leg_obj.get_title()
+        lt_bb = ltitle.get_window_extent(renderer)
+        s.append(f'<text x="{SX(lt_bb.x0):.1f}" y="{SY(0.5 * (lt_bb.y0 + lt_bb.y1)):.1f}" '
+                 f'font-size="{7.6 * PT:.2f}" fill="#1f2937" text-anchor="start" '
+                 f'dominant-baseline="central">{esc(ltitle.get_text())}</text>')
+
+        metric_lbl = xkey.upper()
+        for (name_p, m_p, lab_base), leg_txt in zip(series, leg_obj.get_texts()):
+            v_p = pdata[name_p]
+            sid_p = v_p["id"]
+            n_days = len(v_p["sessions"])
+            tbb = leg_txt.get_window_extent(renderer)
+            row_y = SY(0.5 * (tbb.y0 + tbb.y1))
+            row_tx = SX(tbb.x0)
+            row_mx = lx0 + 14.0
+            s.append(f'<g class="f2-slot" data-id="{sid_p}">')
+            s.append(f'<title>{esc(lab_base)} \u2014 pooled {metric_lbl} {v_p["pooled"][xkey]:.2f}%, '
+                     f'WER {v_p["pooled"]["wer"]:.2f}% ({n_days} days; click to inspect study)</title>')
+            # Interactive legend row
+            s.append(f'<rect class="f2-hit" x="{lx0:.1f}" y="{row_y - 9.0:.1f}" '
+                     f'width="{lx1 - lx0:.1f}" height="18.0"/>')
+            s.append(_phase_marker_svg(m_p, row_mx, row_y, 4.6, SW(1.2), 1.0, "f2-pt-pool"))
+            s.append(f'<text class="f2-leg-lbl" x="{row_tx:.1f}" y="{row_y:.1f}" '
+                     f'font-size="{7.6 * PT:.2f}" fill="#1f2937" text-anchor="start" '
+                     f'dominant-baseline="central">{esc(leg_txt.get_text())}</text>')
+            # Day-level scatter markers
+            for d_p in v_p["sessions"]:
+                px_s, py_s = d2svg(ax_p, d_p[xkey], d_p["wer"])
+                s.append(f'<g><title>{esc(lab_base)} \u2014 {esc(d_p["session"])} '
+                         f'(n={d_p["n"]}): raw {metric_lbl} {d_p[xkey]:.2f}%, '
+                         f'WER {d_p["wer"]:.2f}%</title>')
+                s.append(f'<circle class="f2-hit" cx="{px_s:.1f}" cy="{py_s:.1f}" r="8.5"/>')
+                s.append(_phase_marker_svg(m_p, px_s, py_s, 4.6, SW(1.1), 0.48, "f2-pt-day"))
+                s.append("</g>")
+            # Pooled marker (larger, full opacity)
+            px_pl, py_pl = d2svg(ax_p, v_p["pooled"][xkey], v_p["pooled"]["wer"])
+            s.append(f'<g><title>{esc(lab_base)} \u2014 pooled ({n_days} days): '
+                     f'raw {metric_lbl} {v_p["pooled"][xkey]:.2f}%, '
+                     f'WER {v_p["pooled"]["wer"]:.2f}%</title>')
+            s.append(f'<circle class="f2-hit" cx="{px_pl:.1f}" cy="{py_pl:.1f}" r="12.5"/>')
+            s.append(_phase_marker_svg(m_p, px_pl, py_pl, 8.6, SW(2.0), 1.0, "f2-pt-pool"))
+            s.append("</g>")
+            s.append("</g>")
 
     plt.close(fig)
-    return "\n".join(s), vw, vh
+    return "\n".join(s), vw, vh, len(rows_a)
 
 
 def _poly_pts(cx: float, cy: float, r: float, n: int, rot_deg: float = 90.0) -> str:
@@ -2636,12 +2899,17 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     stroke-width: 2.3px; fill-opacity: 0.56;
   }
   .f2-slot:hover .f2-lbl, .f2-slot.hovered .f2-lbl, .f2-slot.selected .f2-lbl,
-  .f2-slot:hover .f2-val, .f2-slot.hovered .f2-val, .f2-slot.selected .f2-val {
+  .f2-slot:hover .f2-val, .f2-slot.hovered .f2-val, .f2-slot.selected .f2-val,
+  .f2-slot:hover .f2-leg-lbl, .f2-slot.hovered .f2-leg-lbl, .f2-slot.selected .f2-leg-lbl {
     fill: var(--accent); font-weight: 700;
   }
+  .f2-slot:hover .f2-pt-pool, .f2-slot.hovered .f2-pt-pool, .f2-slot.selected .f2-pt-pool {
+    stroke: var(--accent); stroke-width: 3.4px;
+  }
+  .f2-slot:hover .f2-pt-day, .f2-slot.hovered .f2-pt-day, .f2-slot.selected .f2-pt-day {
+    stroke: var(--accent); opacity: 0.85;
+  }
   .f2-drop { transition: opacity .15s ease; }
-  .f2-repro-link rect { transition: stroke-opacity .12s ease, fill .12s ease; }
-  .f2-repro-link:hover rect { stroke-opacity: .85; fill: #eef2fb; }
   .card { cursor: pointer; }
   .card text { paint-order: stroke; stroke: rgba(255,255,255,.94); stroke-width: 3px;
                transition: fill .12s ease; }
@@ -2665,9 +2933,11 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
              padding: 3px 12px; font-size: 12px; color: var(--muted); cursor: pointer; }
   .sec-btn:hover { color: var(--ink); border-color: var(--faint); }
 
-  /* ---------- Table 1 (participant cohort) ---------- */
-  #cohortbox, #opendatabox { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  /* ---------- Table 1 (participant cohort) / Table 2 (lexical coverage) / Open Data ---------- */
+  #cohortbox, #lexbox, #opendatabox { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
                padding: 14px 18px 12px; overflow-x: auto; }
+  .cohort-tbl th.num, .cohort-tbl td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .cohort-tbl td.wrap { white-space: normal; min-width: 180px; }
   .cohort-sub { font-size: 12px; color: var(--muted); margin: 0 0 10px; line-height: 1.45; }
   .cohort-sub b { color: var(--ink); font-weight: 650; }
   .cohort-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.35; }
@@ -2848,6 +3118,76 @@ __COHORT_FOOT__
     </p>
   </div>
 
+  <div class="sec" id="bench-sec">
+    <h2>Vocabulary, Dataset Size, Word Error Rate, Speed &amp; Pre-/Post-LM Phase</h2>
+    <span class="count" id="bench-count"></span>
+    <span class="rule"></span>
+    <button id="bench-toggle" class="sec-btn" type="button">Hide</button>
+  </div>
+  <div id="benchbox">
+    <button id="f2-fs-btn" type="button" title="Toggle full screen" aria-label="Toggle full screen">
+      <svg id="f2-fs-ico" viewBox="0 0 16 16"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg>
+      <span id="f2-fs-lbl">Full screen</span>
+    </button>
+    <svg id="f2-svg" viewBox="0 0 __F2_VW__ __F2_VH__" xmlns="http://www.w3.org/2000/svg">__FIG2_UPPER__</svg>
+  </div>
+
+  <div class="sec" id="lex-sec">
+    <h2>Open-Dataset Lexicons &amp; Decoding Units</h2>
+    <span class="count" id="lex-count"></span>
+    <span class="rule"></span>
+    <button id="lex-toggle" class="sec-btn" type="button">Show</button>
+  </div>
+  <div id="lexbox" style="display:none">
+    <p class="cohort-sub">
+      <b>Token (T)</b> = frame-to-token topology · <b>Released words / unique</b> = total tokens and distinct word forms in public transcripts ·
+      <b>Public lexicon (L)</b> = available decoder word entries (composed with <i>n</i>-gram grammar <i>G</i>) ·
+      click any row to highlight that study on the timeline
+    </p>
+    <table class="cohort-tbl" aria-label="__LEX_ARIA__">
+      <thead>
+        <tr>
+          <th>Study</th>
+          <th>ID</th>
+          <th>Token (T)</th>
+          <th class="num">Released words</th>
+          <th class="num">Released unique</th>
+          <th class="num">Public lexicon (L)</th>
+          <th class="num">Phonemes / word</th>
+          <th class="num">Characters / word</th>
+          <th>Sentence sources</th>
+        </tr>
+      </thead>
+      <tbody>
+__LEX_ROWS__
+      </tbody>
+    </table>
+    <p class="cohort-foot">
+__LEX_FOOT__
+    </p>
+  </div>
+
+  <div id="spotlight" style="display:none">
+    <button id="sp-close" title="Close">×</button>
+    <div id="sp-body"></div>
+    <div class="sp-nav">
+      <button id="sp-prev">← Previous</button>
+      <button id="sp-next">Next →</button>
+      <span id="sp-pos"></span>
+    </div>
+  </div>
+
+  <div class="sec" id="cards-sec">
+    <h2>Study Cards</h2>
+    <span class="count" id="cards-count"></span>
+    <span class="rule"></span>
+    <button id="cards-toggle" class="sec-btn" type="button">Hide</button>
+  </div>
+  <div id="cardsbox">
+    <div id="cards"></div>
+    <div id="cards-empty">No studies match the current filters.</div>
+  </div>
+
   <div class="sec" id="opendata-sec">
     <h2>Open Data</h2>
     <span class="rule"></span>
@@ -2879,41 +3219,6 @@ __OPEN_ROWS__
     <p class="cohort-foot">
 __OPEN_FOOT__
     </p>
-  </div>
-
-  <div class="sec" id="bench-sec">
-    <h2>Vocabulary, Dataset Size, Word Error Rate &amp; Speed</h2>
-    <span class="count" id="bench-count"></span>
-    <span class="rule"></span>
-    <button id="bench-toggle" class="sec-btn" type="button">Hide</button>
-  </div>
-  <div id="benchbox">
-    <button id="f2-fs-btn" type="button" title="Toggle full screen" aria-label="Toggle full screen">
-      <svg id="f2-fs-ico" viewBox="0 0 16 16"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg>
-      <span id="f2-fs-lbl">Full screen</span>
-    </button>
-    <svg id="f2-svg" viewBox="0 0 __F2_VW__ __F2_VH__" xmlns="http://www.w3.org/2000/svg">__FIG2_UPPER__</svg>
-  </div>
-
-  <div id="spotlight" style="display:none">
-    <button id="sp-close" title="Close">×</button>
-    <div id="sp-body"></div>
-    <div class="sp-nav">
-      <button id="sp-prev">← Previous</button>
-      <button id="sp-next">Next →</button>
-      <span id="sp-pos"></span>
-    </div>
-  </div>
-
-  <div class="sec" id="cards-sec">
-    <h2>Study Cards</h2>
-    <span class="count" id="cards-count"></span>
-    <span class="rule"></span>
-    <button id="cards-toggle" class="sec-btn" type="button">Hide</button>
-  </div>
-  <div id="cardsbox">
-    <div id="cards"></div>
-    <div id="cards-empty">No studies match the current filters.</div>
   </div>
 </div>
 
@@ -3444,11 +3749,29 @@ function updateTotals(visNodes){
     row.classList.toggle('selected', on && (pid === selectedPid || selStudyPids.has(pid)));
   });
   const visIds = new Set(visNodes.map(n => n.rec.id));
+  const visById = new Map(visNodes.map(n => [n.rec.id, n.rec]));
   document.querySelectorAll('.open-row').forEach(row => {
-    const on = visIds.has(row.dataset.sid);
+    const rec = visById.get(row.dataset.sid);
+    const on = Boolean(rec) && (!row.dataset.pid || pidActiveInStudy(row.dataset.pid, rec));
     row.classList.toggle('off', !on);
     row.classList.toggle('selected', on && Boolean(selectedId) && row.dataset.sid === selectedId);
   });
+  const lexCountEl = document.getElementById('lex-count');
+  if (lexCountEl){
+    const lexRows = document.querySelectorAll('#lexbox .open-row');
+    const totStudies = new Set(), visStudies = new Set();
+    let visSplits = 0;
+    lexRows.forEach(row => {
+      totStudies.add(row.dataset.sid);
+      if (!row.classList.contains('off')){
+        visStudies.add(row.dataset.sid);
+        visSplits++;
+      }
+    });
+    lexCountEl.textContent =
+      visStudies.size + ' of ' + totStudies.size + ' open-data studies · ' +
+      visSplits + ' of ' + lexRows.length + ' splits';
+  }
   emptyMsg.style.display = visNodes.length ? 'none' : '';
 }
 
@@ -3496,8 +3819,8 @@ function apply(){
     if (on) f2OpenVis.add(sid);
   });
   const f2SlotsAll = Array.from(document.querySelectorAll('#f2-svg .f2-slot'));
-  f2TotA = 32;
-  for (let i = 0; i < Math.min(32, f2SlotsAll.length); i++){
+  f2TotA = __F2_TOT_A__;
+  for (let i = 0; i < Math.min(f2TotA, f2SlotsAll.length); i++){
     if (visIds.has(f2SlotsAll[i].dataset.id)) f2VisA++;
   }
   const benchCountEl = document.getElementById('bench-count');
@@ -3819,6 +4142,14 @@ benchToggle.addEventListener('click', () => {
   const hidden = benchbox.style.display === 'none';
   benchbox.style.display = hidden ? '' : 'none';
   benchToggle.textContent = hidden ? 'Hide' : 'Show';
+});
+
+const lexbox = document.getElementById('lexbox');
+const lexToggle = document.getElementById('lex-toggle');
+lexToggle.addEventListener('click', () => {
+  const hidden = lexbox.style.display === 'none';
+  lexbox.style.display = hidden ? '' : 'none';
+  lexToggle.textContent = hidden ? 'Hide' : 'Show';
 });
 
 cardsToggle.addEventListener('click', () => {
@@ -4203,6 +4534,50 @@ _OPEN_ARIA = ("Open-data releases: the Fig. 1 open-data studies, BrainGate compa
 _OPEN_FOOT = ("Beyond-Fig. 1 sources: the BrainGate open-dataset tally and the review "
               "paper's Table 4 \u2014 open releases only")
 
+_LEX_ARIA = ("Table 2: Released words, decoding graph units (T, L, G), word lengths, "
+             "and sentence sources across the eight large-vocabulary or open-ended "
+             "open-data studies (11 participant splits)")
+_LEX_FOOT = (
+    "<b>Decoding graph (<i>T</i> &#8728; <i>L</i> &#8728; <i>G</i>):</b> "
+    "41 phn (CTC) = 39 English phonemes + <code>SIL</code> + CTC <code>blank</code>; "
+    "32 char (CE) = 26 letters + space + 4 punctuation marks (<code>. , ' ?</code>) + character-start channel; "
+    "32 char (CTC) = same 31 characters + CTC <code>blank</code>; "
+    "31 char (CTC) = 26 letters + space + 3 punctuation marks (<code>. , ?</code>) + CTC <code>blank</code>; "
+    "None (voice) = direct neural-to-acoustic synthesis bypassing <i>T</i> &#8728; <i>L</i> &#8728; <i>G</i>. "
+    "Lengths are token-weighted mean &plusmn; sample SD (transcripts casefolded and punctuation-stripped without lemmatization). "
+    "Willett 2021: offline bigram lexicon; Kunz 2025 (T15, T16) and Jude 2026b reuse the shared 125,074-word BrainGate speech lexicon. "
+    "Open: no finite lexicon (direct speech synthesis); <i>n/a</i>: not applicable to modality. "
+    "BNC: British National Corpus; SWB: Switchboard; OWT2: OpenWebText2."
+)
+
+
+def _lex_rows_html(lexical_coverage: list[dict[str, Any]]) -> str:
+    """Emit Table 2 <tr> rows (clickable via .open-row + data-sid)."""
+    import html as html_lib
+    trs = []
+    for row in lexical_coverage:
+        lex_val = row["public_lexicon"]
+        lex_str = f"{lex_val:,}" if isinstance(lex_val, int) else html_lib.escape(str(lex_val))
+        phn = (html_lib.escape(str(row["phonemes_per_word"]))
+               if row["phonemes_per_word"] else '<span class="nr">n/a</span>')
+        chr_w = (html_lib.escape(str(row["chars_per_word"]))
+                 if row["chars_per_word"] else '<span class="nr">n/a</span>')
+        trs.append(
+            f'        <tr class="open-row" data-sid="{html_lib.escape(str(row["study_id"]))}" '
+            f'data-pid="{html_lib.escape(str(row["pid"]))}">\n'
+            f'          <td>{html_lib.escape(str(row["citation"]))}</td>\n'
+            f'          <td class="cohort-pid">{html_lib.escape(str(row["pid"]))}</td>\n'
+            f'          <td>{html_lib.escape(str(row["token_t"]))}</td>\n'
+            f'          <td class="num">{int(row["released_words"]):,}</td>\n'
+            f'          <td class="num">{int(row["released_unique"]):,}</td>\n'
+            f'          <td class="num">{lex_str}</td>\n'
+            f'          <td class="num">{phn}</td>\n'
+            f'          <td class="num">{chr_w}</td>\n'
+            f'          <td class="wrap">{html_lib.escape(str(row["sentence_sources"]))}</td>\n'
+            f'        </tr>'
+        )
+    return "\n".join(trs)
+
 
 def export_interactive_html(
     out_html: str,
@@ -4253,7 +4628,9 @@ def export_interactive_html(
     title_esc = html_lib.escape(meta_out["title"])
     title_h1 = (title_esc.replace(TITLE_UNDERLINE, f"<u>{TITLE_UNDERLINE}</u>", 1)
                 if TITLE_UNDERLINE and TITLE_UNDERLINE in title_esc else title_esc)
-    f2_svg_inner, f2_vw, f2_vh = _build_fig2_upper_svg(studies, verify_overlaps=verify_overlaps)
+    f2_svg_inner, f2_vw, f2_vh, f2_tot_a = _build_fig2_upper_svg(
+        studies, verify_overlaps=verify_overlaps
+    )
     studies_json = json.dumps(studies, ensure_ascii=False).replace("</", "<\\/")
     doc = (_HTML_TEMPLATE
            .replace("__CHROME__", _build_chrome_svg(geom))
@@ -4262,6 +4639,7 @@ def export_interactive_html(
            .replace("__PACK_ROW_PENALTY__", str(PACK_ROW_PENALTY))
            .replace("__STAR_IDS__", "[" + ", ".join("'{}'".format(s) for s in sorted(STAR_IDS)) + "]")
            .replace("__FIG2_UPPER__", f2_svg_inner)
+           .replace("__F2_TOT_A__", str(f2_tot_a))
            .replace("__F2_VW__", str(f2_vw))
            .replace("__F2_VH__", str(f2_vh))
            .replace("__STUDIES__", studies_json)
@@ -4274,6 +4652,9 @@ def export_interactive_html(
            .replace("__OPEN_ROWS__", _open_rows_html(studies, cohort_rows,
                                                     counts_summary.get("open_datasets", [])))
            .replace("__OPEN_FOOT__", _OPEN_FOOT)
+           .replace("__LEX_ARIA__", html_lib.escape(_LEX_ARIA))
+           .replace("__LEX_ROWS__", _lex_rows_html(counts_summary.get("lexical_coverage", [])))
+           .replace("__LEX_FOOT__", _LEX_FOOT)
            .replace("__TITLE__", title_esc)
            .replace("__TITLE_H1__", title_h1)
            .replace("__VW__", f'{geom["sx1"] + 8:.0f}')
